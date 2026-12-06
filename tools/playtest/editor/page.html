@@ -41,13 +41,13 @@ button.pri{background:var(--run);border-color:var(--run);color:#fff;font-weight:
 .find b{display:block;font-size:17px;margin-bottom:2px}
 </style>
 <header class="band top"><div class="wrap">
-  <h1>第 2 关突然变简单，是因为矿机的散热路线是全游戏最划算的群伤</h1>
-  <p class="mut">一个机器人用真实游戏逻辑把第一章 6 关各打了 3 遍：一种玩法不造矿机，另一种把矿机当输出塔用。下面的曲线可以直接拖，改完点「保存」，我读到后改进游戏，再用机器人复跑验证。</p>
+  <h1>改动已上线：第 1、2 关压平了，现在第 3 关最轻松、第 6 关最难</h1>
+  <p class="mut">按你 12 月 6 日保存的改动：易拉罐伤害 1 → 1.25，矿机散热路线减半（满级 40%），第 1 关第 1 波 9 人并按曲线调了每波血量，第 2 关 Boss 波血量 ×0.9。机器人用真实游戏逻辑把 6 关各打 3 遍，下面是改后的实测，曲线可以继续拖。</p>
   <div class="find">
-    <div><b>第 1 关偏难</b>只有易拉罐，而易拉罐每 100 GST 的输出只有香蕉皮、音响的一半，也没有卡牌可拿。</div>
-    <div><b>第 2 关两极分化</b>不造矿机：漏 213 人，危险度 0.90；矿机点散热：只漏 13 人，危险度 0.50。</div>
-    <div><b>第 3 关最简单</b>香蕉皮解锁，输出翻倍，3 遍全部零漏。</div>
-    <div><b>第 4–6 关回升</b>特殊跑者加入，第 6 关用矿机散热又会明显变轻松。</div>
+    <div><b>第 1 关</b>漏 33 人 → 0，危险度 0.70 → 0.48。</div>
+    <div><b>第 2 关</b>造不造矿机都差不多了：不造 0.90 → 0.53，矿机散热 0.50 → 0.55，都零漏。</div>
+    <div><b>第 3 关</b>危险度 0.35，现在是最轻松的一关，可以考虑加难。</div>
+    <div><b>第 6 关</b>散热削弱后，用矿机也救不回来：0.68 → 0.95，平均漏 74 人，可能要放松。</div>
   </div>
 </div></header>
 
@@ -160,7 +160,7 @@ const snap = () => { hist.push(JSON.stringify(E)); if (hist.length > 80) hist.sh
 const r1 = x => Math.round(x * 10) / 10;
 function waveHP(L, P, w){   // w = 1..20
   const n = Math.round(P.n0 + P.nk * (w - 1)), a = w >= P.a0 ? Math.round((w - P.a0 + 1) * P.ak) + 1 : 0;
-  const nh = r1(2.4 * P.hs * (1 + .16 * (w - 1) + .009 * (w - 1) ** 2)), ah = r1(nh * 2.3);
+  const nh = r1(2.4 * P.hs * (1 + .16 * (w - 1) + .009 * (w - 1) ** 2) * (L.hm ? L.hm[w - 1] : 1)), ah = r1(nh * 2.3);
   let hp = n * nh + a * ah;
   const b = L.boss[w]; if (b) hp += Math.round(nh * b[1] * 2.3);
   for (const [k, [f, base, per]] of Object.entries(L.sp)) if (w >= f) hp += Math.round(base + per * (w - f)) * nh * (D.hpk[k] || 1);
@@ -290,8 +290,8 @@ function notes(){
   const m = defOf('miner'), heat = m.paths[2].tiers, can = defOf('dart'), ban = defOf('bomb'), sp = defOf('tesla');
   const per = (e, c) => (e / c * 100).toFixed(2);
   $('notes').innerHTML = [
-    `矿机本来是挖矿的经济装置，但「${esc(m.paths[2].name)}」路线花 ${heat[1].cum} GST 就有 ${heat[1].eff.toFixed(1)} 的群体持续伤害（每 100 GST ${per(heat[1].eff, heat[1].cum)}），是易拉罐基础的 ${(heat[1].eff / heat[1].cum / (can.eff / can.cost)).toFixed(1)} 倍；满级每 100 GST ${per(heat[4].eff, heat[4].cum)}，是全游戏 5 级里最划算的。第 2 关只有易拉罐和矿机，所以一造矿机难度就塌了。`,
-    `易拉罐基础每 100 GST 只有 ${per(can.eff, can.cost)}，香蕉皮 ${per(ban.eff, ban.cost)}、音响 ${per(sp.eff, sp.cost)}，差了一倍。第 1、2 关只能用易拉罐，第 3 关一解锁香蕉皮难度就掉一截。`,
+    `矿机「${esc(m.paths[2].name)}」路线：2 级累计 ${heat[1].cum} GST，输出 ${heat[1].eff.toFixed(1)}（每 100 GST ${per(heat[1].eff, heat[1].cum)}）；满级累计 ${heat[4].cum} GST，每 100 GST ${per(heat[4].eff, heat[4].cum)}。它同时还在挖矿出卡，这条路线别调得比输出塔还划算。`,
+    `易拉罐基础每 100 GST ${per(can.eff, can.cost)}，香蕉皮 ${per(ban.eff, ban.cost)}、音响 ${per(sp.eff, sp.cost)}。第 1、2 关只能用易拉罐，它的数值直接决定这两关的难度。`,
     `易拉罐「${esc(can.paths[2].name)}」整条路线不加自身输出（只给别人加伤），重罐路线第 2、4、5 级也只加功能，单独用易拉罐时这些等级等于白花钱。`
   ].map(x => `<div>${x}</div>`).join('');
 }
@@ -305,7 +305,7 @@ function payload(){
     for (const f of ['cost', 'dmg', 'rate', 'range']) if (e[f] !== d[f]) ch[f] = e[f];
     const tiers = Object.fromEntries(Object.entries(e.tiers).filter(([, v]) => Object.keys(v).length)); if (Object.keys(tiers).length) ch.tiers = tiers;
     if (Object.keys(ch).length) devices[id] = ch; }
-  return {levels, devices, memo:$('memo').value.slice(0, 2000), savedAt:new Date().toISOString(), format:'hpMult = per-wave enemy HP multiplier on top of gen20 LV params; tiers key = path-tier, k = effect percent'};
+  return {levels, devices, memo:$('memo').value.slice(0, 2000), savedAt:new Date().toISOString(), format:'hpMult = per-wave enemy HP multiplier on top of gen20 LV params and its HM table; tiers key = path-tier, k = effect percent'};
 }
 $('sv').addEventListener('click', async () => {
   if (!db) { $('st').textContent = '这里存不了，请点「复制改动」发给 Claude'; return; }

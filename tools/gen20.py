@@ -3,12 +3,17 @@ import json, re, sys
 AFX = ['swift', 'regen', 'shield', 'split']
 LV = {
  # gold, n0, nk, armStart, armK, hpScale, specials {kind: (from, base, per)}, bosses {wave: (id, hp mult of normal hp)}
- 'c1l1': dict(gold=250, n0=8,  nk=1.15, a0=7, ak=.45, hs=1.00, sp={}, boss={20:('yawn', 12)}),
+ 'c1l1': dict(gold=250, n0=9,  nk=1.15, a0=7, ak=.45, hs=1.00, sp={}, boss={20:('yawn', 12)}),
  'c1l2': dict(gold=320, n0=9,  nk=1.25, a0=6, ak=.5,  hs=1.06, sp={}, boss={20:('king', 12)}),
  'c1l3': dict(gold=330, n0=10, nk=1.35, a0=5, ak=.55, hs=1.10, sp={}, boss={20:('gilg', 12)}),
  'c1l4': dict(gold=340, n0=10, nk=1.4,  a0=5, ak=.6,  hs=1.16, sp={'rain':(4, 2, .25), 'hop':(9, 2, .3)}, boss={20:('lucas', 13)}),
  'c1l5': dict(gold=420, n0=11, nk=1.45, a0=4, ak=.6,  hs=1.22, sp={'rain':(3, 2, .2), 'phones':(4, 2, .3), 'hop':(7, 2, .25), 'whale':(10, 1, .12)}, boss={10:('yawn', 8), 20:('pizza', 13)}),
  'c1l6': dict(gold=460, n0=12, nk=1.5,  a0=3, ak=.65, hs=1.30, sp={'rain':(2, 2, .25), 'hop':(3, 2, .25), 'phones':(5, 2, .25), 'whale':(8, 1, .15)}, boss={10:('shiti', 8), 20:('overflow', 12)}),
+}
+# per-wave enemy HP multipliers, set by hand in the difficulty-curve editor (tools/playtest/editor)
+HM = {
+ 'c1l1': [.812, .964, 1.031, 1.101, 1.115, 1.036, 1.088, 1.018, 1.026, .986, .816, .887, .903, .866, .868, .703, .83, .813, .781, .608],
+ 'c1l2': [1] * 19 + [.902],
 }
 BEATS = {'c1l1':{3:6}, 'c1l2':{3:5}, 'c1l3':{3:5}, 'c1l4':{2:4, 3:6, 4:9}, 'c1l5':{2:4, 3:6, 4:10}, 'c1l6':{6:20}}
 scale = json.loads(sys.argv[1]) if len(sys.argv) > 1 else {}
@@ -17,7 +22,7 @@ def rows(lid):
     for w in range(1, 21):
         n = round(p['n0'] + p['nk'] * (w - 1))
         a = round((w - p['a0'] + 1) * p['ak']) + (1 if w >= p['a0'] else 0) if w >= p['a0'] else 0
-        nh = round(2.4 * hs * (1 + .16 * (w - 1) + .009 * (w - 1) ** 2), 1)
+        nh = round(2.4 * hs * (1 + .16 * (w - 1) + .009 * (w - 1) ** 2) * HM.get(lid, [1] * 20)[w - 1], 1)
         ah = round(nh * 2.3, 1)
         boss, bh = (None, 0)
         if w in p['boss']: bid, m = p['boss'][w]; boss, bh = bid, round(nh * m * 2.3)

@@ -13,6 +13,8 @@ from difficulty_bot import value_table   # noqa: E402
 runs = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / 'tools/playtest/out/difficulty_runs.json').read_text())
 src = (ROOT / 'tools/gen20.py').read_text(encoding='utf-8')
 LV = eval(re.search(r'^LV = (\{.*?^\})', src, re.S | re.M).group(1))
+m_hm = re.search(r'^HM = (\{.*?^\})', src, re.S | re.M)
+HM = eval(m_hm.group(1)) if m_hm else {}
 cfg = json.loads((ROOT / 'tools/cfg_default.json').read_text())
 G = cfg['global']
 script = (ROOT / 'tools/script.js').read_text(encoding='utf-8')
@@ -31,7 +33,7 @@ for lid, p in LV.items():
     m = re.search(r"\{id:'%s'.*?unlock:\[([^\]]*)\]" % lid, script)
     unlock = re.findall(r"'(\w+)'", m.group(1)) if m else []
     lv = {'id': lid, 'unlock': unlock, 'params': {k: p[k] for k in ('gold', 'n0', 'nk', 'a0', 'ak', 'hs')},
-          'sp': {k: list(v) for k, v in p['sp'].items()}, 'boss': {str(w): list(v) for w, v in p['boss'].items()}, 'modes': {}}
+          'sp': {k: list(v) for k, v in p['sp'].items()}, 'hm': HM.get(lid, [1] * 20), 'boss': {str(w): list(v) for w, v in p['boss'].items()}, 'modes': {}}
     for mode in ('off', 'heat'):
         rs = [r for r in runs if r['level'] == lid and (r['miner'] == 'heat') == (mode == 'heat') and r['miner'] in (False, 'heat')]
         if not rs: continue
