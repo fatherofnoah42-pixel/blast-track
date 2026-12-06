@@ -11,6 +11,7 @@ The bot plays the real game logic (no rendering: it steps the simulation through
   - it takes the first card in every draft and route choice;
   - "miner" runs build one miner as soon as it is unlocked and they own two damage devices, then treat it like any
     other device; "no miner" runs never build one.
+  - it mixes devices: each copy of a kind beyond two is valued 20% lower, so it doesn't build only one kind;
   - modes: off = never builds a miner; on = one miner for blocks only; heat = the miner counts as a damage device
     (its 散热 path) like any other.
 Per wave it records: danger (how far along the track the furthest runner got, 0-1; 1 = reached the finish), lives
@@ -47,6 +48,9 @@ async ([levelId, useMiner, VT, maxWaves, smart, seed]) => {
     for (let u = 0; u < L; u += 6) routePts.push([a + (c - a) * u / L, b + (d - b) * u / L]); }
   const cov = (x, y, R) => routePts.reduce((n, [a, b]) => n + (Math.hypot(a - x, b - y) <= R ? 1 : 0), 0);
   const effOf = (k, p) => { const v = VT[k]; if (!v) return 0; let e = v.base; for (let i = 0; i < 3; i++) if (p[i] > 0 && v.paths[i]) e = Math.max(e, v.paths[i][p[i] - 1]); return e; };
+  // a real player mixes devices (spring-shoe runners jump over banana peels, endurance runners shrug off cans): each
+  // extra copy of a kind beyond two is worth 20% less to the bot
+  const mixK = k => DMG.filter(d => (S().unlocked || []).includes(d)).length < 2 ? 1 : 0.8 ** Math.max(0, S().towers.filter(t => t.kind === k).length - 2);
   const DMG = ['dart', 'bomb', 'tesla', 'frost', 'sniper', 'truck'].concat(useMiner === 'heat' ? ['miner'] : []);
   // value of buying a device = best damage per GST over buying it plus its first two tiers on any path
   const buildV = (k, c) => { const v = VT[k]; let b = v.base / c; for (let i = 0; i < 3; i++) { let sum = c; for (let j = 0; j < 2 && v.paths[i] && j < v.paths[i].length; j++) { sum += v.costs[i][j]; b = Math.max(b, v.paths[i][j] / sum); } } return b; };
@@ -60,7 +64,7 @@ async ([levelId, useMiner, VT, maxWaves, smart, seed]) => {
         const c = B.cost('miner'); if (st.gold >= c) opts.push({v: 1e9, c, act: 'build', k: 'miner'});
       }
       if (smart && useMiner) for (const t of st.towers) if (t.kind === 'miner' && t.p[0] < 3 && nDmg >= 3) { const c = B.upCost(t, 0); if (st.gold >= c) opts.push({v: 1e8, c, act: 'up', t, i: 0}); }
-      for (const k of DMG) if (unlocked.includes(k) && VT[k]) { const c = B.cost(k); if (st.gold >= c) opts.push({v: buildV(k, c), c, act: 'build', k}); }
+      for (const k of DMG) if (unlocked.includes(k) && VT[k]) { const c = B.cost(k); if (st.gold >= c) opts.push({v: buildV(k, c) * mixK(k), c, act: 'build', k}); }
       for (const t of st.towers) {
         if (t.kind === 'miner' && useMiner !== 'heat') continue;
         for (let i = 0; i < 3; i++) {
