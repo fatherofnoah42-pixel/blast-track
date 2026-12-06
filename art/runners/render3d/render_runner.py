@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Render a rigged, animated runner (Mixamo FBX or GLB) into a game sprite atlas, headless with Blender's bpy.
+
+    python render_runner.py --in jogger_running.fbx --kind jogger --out art/runners3d
+    python render_runner.py --in Xbot.glb --action run --kind test --out /tmp/out --frames 16
+
+Needs Python 3.11 with `pip install bpy pillow numpy` (bpy is Blender as a Python module; no GPU needed).
+
+What it does, in order:
+  1. imports the file, picks the running action (name contains --action, else the longest one), and scales the
+     character to a standard height with its feet on the ground;
+  2. camera: orthographic, side view with the runner facing screen-right, turned a little toward the viewer and
+     looking slightly down, like the hand-painted runners;
+  3. look: flat cel shading (texture colour + one hard light band + soft fill) and a black ink outline
+     (inverted hull), to sit next to the painted art;
+  4. renders --frames evenly spaced frames over one run cycle (a true cycle, not a ping-pong), on a transparent
+     background, and records per frame where the chest is, so the game can pin the race bib to it;
+  5. writes <kind>.png (frames left to right) and <kind>.json (cell size, feet pivot, chest point per frame,
+     character height in pixels) for the game's runner atlas.
+"""
+import argparse, json, math, sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--in', dest='src', required=True)
+ap.add_argument('--kind', default='jogger')
+ap.add_argument('--out', default='.')
+ap.add_argument('--action', default='run')
+ap.add_argument('--frames', type=int, default=16)
+ap.add_argument('--size', type=int, default=256, help='cell size in pixels')
+ap.add_argument('--yaw', type=float, default=28, help='degrees the camera swings toward the runner\'s face')
+ap.add_argument('--pitch', type=float, default=14, help='degrees the camera looks down')
+ap.add_argument('--outline', type=float, default=0.026, help='ink outline thickness, fraction of character height (thick enough to survive the in-game downscale)')
+ap.add_argument('--sat', type=float, default=1.3, help='saturation boost to sit next to the bold painted art')
+ap.add_argument('--contrast', type=float, default=1.08)
+ap.add_argument('--samples', type=int, default=64)
+args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else None)
+
+HEIGHT = 1.8
+out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
+
+# ---------- 1. import ----------
+bpy.ops.wm.read_factory_settings(use_empty=True)
+src = Path(args.src)
+if src.suffix.lower() == '.fbx':
+    bpy.ops.import_scene.fbx(filepath=str(src), automatic_bone_orientation=False)
+else:
+    bpy.ops.import_scene.gltf(filepath=str(src))
+scene = bpy.context.scene
+arm = next((o for o in scene.objects if o.type == 'ARMATURE'), None)
+meshes = [o for o in scene.objects if o.type == 'MESH']
+# keep only meshes driven by the armature; props, probes or stray helper meshes in the file are hidden
+skinned = [o for o in meshes if o.parent == arm or any(md.type == 'ARMATURE' for md in o.modifiers)] if arm else []
+for o in meshes:
+    if o not in skinned: o.hide_render = True; o.hide_set(True)
+meshes = skinned
+if not arm or not meshes: sys.exit('need an armature and at least one mesh')
+actions = list(bpy.data.actions)
+if not actions: sys.exit('no animation in the file')
+pick = [a for a in actions if args.action.lower() in a.name.lower()] or sorted(actions, key=lambda a: a.frame_range[1] - a.frame_range[0])[-1:]
+act = pick[0]
+arm.animation_data_create(); arm.animation_data.action = act
+if hasattr(arm.animation_data, 'action_slot') and getattr(act, 'slots', None):
+    try: arm.animation_data.action_slot = act.slots[0]
+    except Exception: pass
+f0, f1 = act.frame_range
+print(f'action "{act.name}" frames {f0:.0f}-{f1:.0f} ({len(actions)} actions in file)')
+
+
+def world_bbox():
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for m in meshes:
+        ev = m.evaluated_get(dg); me = ev.to_mesh()
+        for v in me.vertices:
+            p = ev.matrix_world @ v.co
+            lo = Vector(map(min, lo, p)); hi = Vector(map(max, hi, p))
+        ev.to_mesh_clear()
+    return lo, hi
+
+
+# normalise: standard height, feet on the ground, centred (measured over the whole cycle)
+lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+for i in range(8):
+    scene.frame_set(int(f0 + (f1 - f0) * i / 8))
+    a, b = world_bbox(); lo = Vector(map(min, lo, a)); hi = Vector(map(max, hi, b))
+k = HEIGHT / max(1e-6, hi.z - lo.z)
+root = bpy.data.objects.new('root', None); scene.collection.objects.link(root)
+for o in scene.objects:
+    if o.parent is None and o is not root: o.parent = root
+root.scale = (k, k, k)
+root.location = (-(lo.x + hi.x) / 2 * k, -(lo.y + hi.y) / 2 * k, -lo.z * k)
+bpy.context.view_layer.update()
+
+# root motion: if the hips travel forward over the cycle (clip exported without "In Place"), cancel the straight-line
+# drift frame by frame, keeping the bob and sway; also centre on the hips rather than the bounding box
+hips = next((b for b in arm.pose.bones if b.name.lower().endswith('hips')), None) or arm.pose.bones[0]
+def hips_xy(t):
+    scene.frame_set(int(t), subframe=t - int(t)); w = arm.matrix_world @ hips.head; return Vector((w.x, w.y))
+h0, h1 = hips_xy(f0), hips_xy(f1)
+drift = h1 - h0
+base_loc = root.location.copy()
+def place(t):
+    frac = (t - f0) / max(1e-6, f1 - f0)
+    off = -(h0 + drift * frac)
+    root.location = (base_loc.x + off.x, base_loc.y + off.y, base_loc.z)
+    bpy.context.view_layer.update()
+print(f'hips drift over the cycle: {drift.length:.2f} m' + (' (root motion removed)' if drift.length > 0.02 else ''))
+
+# facing: the direction the hips move toward over a step is unreliable for in-place clips, so use the rest pose:
+# glTF / Mixamo characters face -Y in Blender. The camera's right vector must point the same way.
+face = Vector((0, -1, 0))
+
+# ---------- 2. camera ----------
+cam_data = bpy.data.cameras.new('cam'); cam_data.type = 'ORTHO'
+cam = bpy.data.objects.new('cam', cam_data); scene.collection.objects.link(cam); scene.camera = cam
+yaw, pitch, D = math.radians(args.yaw), math.radians(args.pitch), 10
+side = Vector((-1, 0, 0))                     # looking from -X: screen-right is -Y, the way the runner faces
+dirv = (side * math.cos(yaw) + face * math.sin(yaw)).normalized()
+target = Vector((0, 0, HEIGHT * 0.5))
+cam.location = target + dirv * D * math.cos(pitch) + Vector((0, 0, D * math.sin(pitch)))
+cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+cam_data.ortho_scale = HEIGHT * 1.45
+scene.render.resolution_x = scene.render.resolution_y = args.size
+scene.render.film_transparent = True
+
+# ---------- 3. look: cel shading + ink outline ----------
+scene.render.engine = 'CYCLES'
+scene.cycles.device = 'CPU'; scene.cycles.samples = args.samples
+try: scene.cycles.use_denoising = True
+except Exception: pass
+scene.view_settings.view_transform = 'Standard'; scene.view_settings.look = 'None'
+scene.world = bpy.data.worlds.new('w'); scene.world.use_nodes = True
+scene.world.node_tree.nodes['Background'].inputs[1].default_value = 0.0
+sun_d = bpy.data.lights.new('sun', 'SUN'); sun_d.energy = 3.6; sun_d.angle = math.radians(2)
+sun = bpy.data.objects.new('sun', sun_d); scene.collection.objects.link(sun)
+sun.rotation_euler = (Vector((0.35, -0.55, 1.0)) * -1).to_track_quat('-Z', 'Y').to_euler()   # from front-left, above
+
+
+def base_color_source(mat, nt):
+    """The node socket (or colour) that fed the original Base Color, so the texture survives."""
+    for n in mat.node_tree.nodes if mat and mat.use_nodes else []:
+        if n.type == 'BSDF_PRINCIPLED':
+            inp = n.inputs['Base Color']
+            if inp.is_linked: return inp.links[0].from_socket
+            return tuple(inp.default_value)
+    return (0.8, 0.8, 0.8, 1.0)
+
+
+def cel(mat):
+    src = base_color_source(mat, None)
+    nt = mat.node_tree; nodes = nt.nodes
+    for n in list(nodes):
+        if n.type in ('BSDF_PRINCIPLED', 'OUTPUT_MATERIAL'): nodes.remove(n)
+    outn = nodes.new('ShaderNodeOutputMaterial')
+    toon = nodes.new('ShaderNodeBsdfToon'); toon.inputs['Size'].default_value = 0.85; toon.inputs['Smooth'].default_value = 0.05
+    emit = nodes.new('ShaderNodeEmission'); emit.inputs['Strength'].default_value = 0.8   # flat fill so shadow sides keep their colour
+    add = nodes.new('ShaderNodeAddShader')
+    if isinstance(src, tuple):
+        toon.inputs['Color'].default_value = src; emit.inputs['Color'].default_value = src
+    else:
+        nt.links.new(src, toon.inputs['Color']); nt.links.new(src, emit.inputs['Color'])
+    nt.links.new(toon.outputs[0], add.inputs[0]); nt.links.new(emit.outputs[0], add.inputs[1]); nt.links.new(add.outputs[0], outn.inputs['Surface'])
+
+
+ink = bpy.data.materials.new('ink'); ink.use_nodes = True
+nt = ink.node_tree; nt.nodes.clear()
+o_ = nt.nodes.new('ShaderNodeOutputMaterial'); mix = nt.nodes.new('ShaderNodeMixShader'); geo = nt.nodes.new('ShaderNodeNewGeometry')
+tr = nt.nodes.new('ShaderNodeBsdfTransparent'); em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.012, 0.008, 0.006, 1); em.inputs['Strength'].default_value = 1
+# inverted hull: the shell's normals point inward, so its near side is back-facing (let it through) and only its far side,
+# peeking out around the silhouette, is front-facing (draw it as ink)
+nt.links.new(geo.outputs['Backfacing'], mix.inputs[0]); nt.links.new(em.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], o_.inputs['Surface'])
+
+for m in meshes:
+    if not m.data.materials: m.data.materials.append(bpy.data.materials.new('base'))
+    done = set()
+    for mat in m.data.materials:
+        if mat and mat.name not in done:
+            if not mat.use_nodes: mat.use_nodes = True
+            cel(mat); done.add(mat.name)
+    n = len(m.data.materials)
+    for _ in range(n): m.data.materials.append(ink)
+    sol = m.modifiers.new('ink', 'SOLIDIFY')
+    ws = max(1e-9, m.matrix_world.to_scale().x)   # FBX from Mixamo comes in at 1/100 scale; convert the world thickness to mesh units
+    sol.thickness = args.outline * HEIGHT / ws
+    sol.offset = 1.0; sol.use_flip_normals = True; sol.use_rim = False; sol.material_offset = n
+
+# ---------- 4. render the cycle ----------
+chest_bone = next((b for b in arm.pose.bones if b.name.lower().endswith(('spine2', 'chest', 'upperchest'))), None) \
+    or next((b for b in arm.pose.bones if 'spine' in b.name.lower()), None)
+frames, chest, tmp = [], [], out / f'.{args.kind}_frames'
+tmp.mkdir(exist_ok=True)
+N = args.frames
+for i in range(N):
+    t = f0 + (f1 - f0) * i / N
+    place(t); scene.frame_set(int(t), subframe=t - int(t))
+    p = tmp / f'{i:02d}.png'; scene.render.filepath = str(p)
+    bpy.ops.render.render(write_still=True)
+    frames.append(p)
+    if chest_bone:
+        w = arm.matrix_world @ chest_bone.head
+        c = world_to_camera_view(scene, cam, w); chest.append([round(c.x * args.size, 1), round((1 - c.y) * args.size, 1)])
+    print(f'frame {i + 1}/{N}', flush=True)
+
+place(f0); feet = world_to_camera_view(scene, cam, Vector((0, 0, 0)))
+pivot = [round(feet.x * args.size, 1), round((1 - feet.y) * args.size, 1)]
+
+# ---------- 5. atlas ----------
+from PIL import Image, ImageEnhance
+
+
+def punch(im):   # bolder colour, like the painted runners; alpha untouched
+    a = im.getchannel('A'); rgb = ImageEnhance.Contrast(ImageEnhance.Color(im.convert('RGB')).enhance(args.sat)).enhance(args.contrast)
+    rgb.putalpha(a); return rgb
+
+
+ims = [punch(Image.open(p).convert('RGBA')) for p in frames]
+sheet = Image.new('RGBA', (args.size * N, args.size), (0, 0, 0, 0))
+top = args.size
+for i, im in enumerate(ims):
+    sheet.paste(im, (i * args.size, 0))
+    bb = im.getbbox()
+    if bb: top = min(top, bb[1])
+sheet.save(out / f'{args.kind}.png', optimize=True)
+meta = {'kind': args.kind, 'cw': args.size, 'ch': args.size, 'frames': N, 'pivot': pivot, 'chest': chest,
+        'hpx': round(pivot[1] - top, 1), 'source': src.name, 'action': act.name}
+if drift.length > 0.02: meta['cycle'] = round(drift.length / HEIGHT, 3)   # ground covered per cycle, in body heights: the game steps frames by this so feet don't slide
+(out / f'{args.kind}.json').write_text(json.dumps(meta, indent=1))
+for p in frames: p.unlink()
+tmp.rmdir()
+print('wrote', out / f'{args.kind}.png', 'and .json; character height', meta['hpx'], 'px; feet at', pivot)
