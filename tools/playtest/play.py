@@ -52,7 +52,7 @@ def build_defence(pg):
 
 
 def feel_checks(pg):
-    """game-feel skill checks: overlapping hit-stops end, shake decays to zero, scale pops settle."""
+    """game-feel skill checks: overlapping hit-stops end, local jolts expire, the camera never moves."""
     return pg.evaluate("""async () => {
       const B = __bd, S = B.S, out = {};
       if (!B.feedback) return {skipped: 'no feedback() in this build'};
@@ -61,8 +61,10 @@ def feel_checks(pg):
       while (S.hitstop > 0 && performance.now() - t0 < 1000) await new Promise(r => setTimeout(r, 10));
       out.hitstopEndsMs = Math.round(performance.now() - t0); out.hitstopOk = S.hitstop <= 0 && out.hitstopEndsMs < 400;
       const t1 = performance.now();
-      while ((S.trauma || 0) > 0 && performance.now() - t1 < 3000) await new Promise(r => setTimeout(r, 20));
-      out.traumaZeroMs = Math.round(performance.now() - t1); out.traumaOk = (S.trauma || 0) === 0;
+      out.joltsMade = (B.S.jolts || []).length;
+      while ((B.S.jolts || []).length && performance.now() - t1 < 3000) await new Promise(r => setTimeout(r, 20));
+      out.joltsGoneMs = Math.round(performance.now() - t1); out.joltsOk = !(B.S.jolts || []).length;
+      out.noCameraShake = !('trauma' in B.S);   // the old full-screen shake kept its state in S.trauma
       return out;
     }""")
 
