@@ -1,2 +1,0 @@
-Sound effects in this folder: Kenney (www.kenney.nl), CC0 1.0 (public domain).
-Packs: Impact Sounds, Interface Sounds, RPG Audio. Built by art/audio/make_sfx.py.
