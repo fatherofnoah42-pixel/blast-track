@@ -268,7 +268,9 @@ for i in range(3, 3 + n):
      3: f'=波次!B{r}*波次!D{r}+波次!C{r}*波次!E{r}*$N$3+波次!F{r}*波次!G{r}+(波次!I{r}*{gref("hpRain")}+波次!J{r}*{gref("hpHop")}+波次!K{r}*{gref("hpPhones")})*波次!D{r}+波次!L{r}*波次!E{r}*{gref("hpWhale")}*$N$4',
      4: f'=波次!B{r}*{eref("norm")}+波次!C{r}*{eref("arm")}+波次!F{r}*{eref("boss")}+波次!I{r}*{eref("rain")}+波次!J{r}*{eref("hop")}+波次!K{r}*{eref("phones")}+波次!L{r}*{eref("whale")}',
      5: f'={gref("startGold")}' if i == 3 else f'=E{i-1}+D{i-1}+{gref("waveReward")}',
-     6: f'=B{i}*MAX({gref("spawnMin")},{gref("spawnBase")}-A{i}*{gref("spawnPerWave")})+$N$5/$N$6',
+     6: f'=B{i}*MAX({gref("spawnMin")},{gref("spawnBase")}-A{i}*{gref("spawnPerWave")})'
+        f'+MAX(0,ROUNDUP(B{i}/MAX(1,MIN({gref("packMax")},ROUND({gref("packBase")}+(A{i}-1)*{gref("packPerWave")},0))),0)-1)*MAX({gref("packRestMin")},{gref("packRest")}-A{i}*{gref("packRestPerWave")})'
+        f'+$N$5/$N$6',
      7: f'=C{i}/F{i}', 8: f'=E{i}*$N$7', 9: f'=G{i}/H{i}', 10: '' if i == 3 else f'=I{i}/I{i-1}-1'}
     for col, val in f.items():
         c = ws.cell(i, col, val); c.font = CALC; c.border = BD

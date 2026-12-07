@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 *.ink.bak.png
 *.ink.done
+tools/playtest/out/
