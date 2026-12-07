@@ -35,6 +35,9 @@ ap.add_argument('--size', type=int, default=256, help='cell size in pixels')
 ap.add_argument('--yaw', type=float, default=28, help='degrees the camera swings toward the runner\'s face')
 ap.add_argument('--pitch', type=float, default=14, help='degrees the camera looks down')
 ap.add_argument('--outline', type=float, default=0.0, help='3D ink outline (inverted hull) thickness, fraction of character height; 0 = none. Off by default: the hull leaves black creases inside the body that turn to mud at game size; soften_ink.py adds a thin coloured outline afterwards instead')
+ap.add_argument('--sun', type=float, default=3.6, help='key light strength; lower it when pale textures (straw, white cloth) burn out')
+ap.add_argument('--emit', type=float, default=0.8, help='flat fill strength (keeps shadow sides coloured)')
+ap.add_argument('--rim', type=float, default=0.0, help='back light from behind and above; gives a dark character (a black cat) a readable edge')
 ap.add_argument('--sat', type=float, default=1.3, help='saturation boost to sit next to the bold painted art')
 ap.add_argument('--contrast', type=float, default=1.08)
 ap.add_argument('--samples', type=int, default=64)
@@ -136,9 +139,13 @@ except Exception: pass
 scene.view_settings.view_transform = 'Standard'; scene.view_settings.look = 'None'
 scene.world = bpy.data.worlds.new('w'); scene.world.use_nodes = True
 scene.world.node_tree.nodes['Background'].inputs[1].default_value = 0.0
-sun_d = bpy.data.lights.new('sun', 'SUN'); sun_d.energy = 3.6; sun_d.angle = math.radians(2)
+sun_d = bpy.data.lights.new('sun', 'SUN'); sun_d.energy = args.sun; sun_d.angle = math.radians(2)
 sun = bpy.data.objects.new('sun', sun_d); scene.collection.objects.link(sun)
 sun.rotation_euler = (Vector((0.35, -0.55, 1.0)) * -1).to_track_quat('-Z', 'Y').to_euler()   # from front-left, above
+if args.rim > 0:   # from behind the runner, opposite the camera, so it only lights the far edges
+    rim_d = bpy.data.lights.new('rim', 'SUN'); rim_d.energy = args.rim; rim_d.angle = math.radians(2)
+    rim = bpy.data.objects.new('rim', rim_d); scene.collection.objects.link(rim)
+    rim.rotation_euler = (Vector((0.9, 0.35, 0.6)) * -1).to_track_quat('-Z', 'Y').to_euler()
 
 
 def base_color_source(mat, nt):
@@ -158,7 +165,7 @@ def cel(mat):
         if n.type in ('BSDF_PRINCIPLED', 'OUTPUT_MATERIAL'): nodes.remove(n)
     outn = nodes.new('ShaderNodeOutputMaterial')
     toon = nodes.new('ShaderNodeBsdfToon'); toon.inputs['Size'].default_value = 0.85; toon.inputs['Smooth'].default_value = 0.05
-    emit = nodes.new('ShaderNodeEmission'); emit.inputs['Strength'].default_value = 0.8   # flat fill so shadow sides keep their colour
+    emit = nodes.new('ShaderNodeEmission'); emit.inputs['Strength'].default_value = args.emit   # flat fill so shadow sides keep their colour
     add = nodes.new('ShaderNodeAddShader')
     if isinstance(src, tuple):
         toon.inputs['Color'].default_value = src; emit.inputs['Color'].default_value = src
@@ -175,9 +182,10 @@ tr = nt.nodes.new('ShaderNodeBsdfTransparent'); em = nt.nodes.new('ShaderNodeEmi
 # peeking out around the silhouette, is front-facing (draw it as ink)
 nt.links.new(geo.outputs['Backfacing'], mix.inputs[0]); nt.links.new(em.outputs[0], mix.inputs[1]); nt.links.new(tr.outputs[0], mix.inputs[2]); nt.links.new(mix.outputs[0], o_.inputs['Surface'])
 
+done = set()   # across all meshes: a material shared by two meshes (hat brim and crown) must be converted once, or the
+               # second pass finds no Principled node and falls back to plain grey
 for m in meshes:
     if not m.data.materials: m.data.materials.append(bpy.data.materials.new('base'))
-    done = set()
     for mat in m.data.materials:
         if mat and mat.name not in done:
             if not mat.use_nodes: mat.use_nodes = True
