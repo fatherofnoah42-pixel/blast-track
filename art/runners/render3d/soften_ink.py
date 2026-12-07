@@ -5,7 +5,7 @@
 
 The first 3D runner renders used a thick inverted-hull outline. At the size the game draws them (about 35-45 px tall)
 that outline plus the black creases it leaves inside the body (arm against torso, leg against leg) merge into a dark
-blob, and a crowd of runners becomes one black mass. This rewrites every frame in place (a .bak copy is kept):
+blob, and a crowd of runners becomes one black mass. This rewrites every frame in place (the original is kept as <kind>.ink.bak.png):
 
   1. finds the ink (near-black, neutral pixels) and removes it: ink inside the body is painted over with the colour
      of the nearest body pixel; ink around the outside is dropped from the silhouette;
@@ -15,7 +15,7 @@ blob, and a crowd of runners becomes one black mass. This rewrites every frame i
 
 Needs Pillow, numpy, scipy. The JSON beside the atlas does not change (cell size, pivot and chest points stay).
 """
-import argparse, shutil
+import argparse, hashlib, shutil
 from pathlib import Path
 
 import numpy as np
@@ -81,13 +81,17 @@ for path in map(Path, args.atlas):
     import json
     meta = path.with_suffix('.json')
     cw = args.cell or (json.loads(meta.read_text())['cw'] if meta.exists() else 160)
-    bak = path.with_name(path.stem + '.ink.bak.png')
-    if not bak.exists(): shutil.copy(path, bak)
-    src = np.array(Image.open(bak).convert('RGBA'))   # always start from the original, so re-running with new settings is safe
+    bak = path.with_name(path.stem + '.ink.bak.png'); done = path.with_name(path.stem + '.ink.done')
+    # start from the original, so re-running with new settings is safe; but if the atlas is no longer our own last output
+    # (a fresh render replaced it), it becomes the new original
+    sha = hashlib.sha1(path.read_bytes()).hexdigest()
+    if not bak.exists() or not done.exists() or done.read_text().strip() != sha: shutil.copy(path, bak)
+    src = np.array(Image.open(bak).convert('RGBA'))
     out = src.copy()
     H, W = src.shape[:2]
     for y in range(0, H, cw):
         for x in range(0, W, cw):
             out[y:y + cw, x:x + cw] = fix_cell(src[y:y + cw, x:x + cw])
     Image.fromarray(out).save(path, optimize=True)
+    done.write_text(hashlib.sha1(path.read_bytes()).hexdigest())
     print('wrote', path, f'({W // cw} x {H // cw} cells), original kept as', bak.name)
