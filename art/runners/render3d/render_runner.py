@@ -34,7 +34,7 @@ ap.add_argument('--frames', type=int, default=16)
 ap.add_argument('--size', type=int, default=256, help='cell size in pixels')
 ap.add_argument('--yaw', type=float, default=28, help='degrees the camera swings toward the runner\'s face')
 ap.add_argument('--pitch', type=float, default=14, help='degrees the camera looks down')
-ap.add_argument('--outline', type=float, default=0.026, help='ink outline thickness, fraction of character height (thick enough to survive the in-game downscale)')
+ap.add_argument('--outline', type=float, default=0.0, help='3D ink outline (inverted hull) thickness, fraction of character height; 0 = none. Off by default: the hull leaves black creases inside the body that turn to mud at game size; soften_ink.py adds a thin coloured outline afterwards instead')
 ap.add_argument('--sat', type=float, default=1.3, help='saturation boost to sit next to the bold painted art')
 ap.add_argument('--contrast', type=float, default=1.08)
 ap.add_argument('--samples', type=int, default=64)
@@ -182,6 +182,7 @@ for m in meshes:
         if mat and mat.name not in done:
             if not mat.use_nodes: mat.use_nodes = True
             cel(mat); done.add(mat.name)
+    if args.outline <= 0: continue
     n = len(m.data.materials)
     for _ in range(n): m.data.materials.append(ink)
     sol = m.modifiers.new('ink', 'SOLIDIFY')

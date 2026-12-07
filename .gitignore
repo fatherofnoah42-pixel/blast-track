@@ -1,3 +1,4 @@
 tools/cfg_default.json
 __pycache__/
 .DS_Store
+*.ink.bak.png

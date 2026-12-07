@@ -15,9 +15,20 @@
 ```
 python art/runners/render3d/render_runner.py --in jogger_running.fbx --kind jogger --out art/runners3d
 python3 art/runners/render3d/make_skins.py art/runners3d/jogger.png
+python3 art/runners/render3d/soften_ink.py art/runners3d/jogger.png
 echo '["jogger"]' > art/runners3d/index.json
 ```
 
-`render_runner.py` 用 Blender（bpy，不需要显卡）：正交相机侧面朝右、稍微转向镜头并略微俯视，卡通着色加黑色描边，渲染一个完整跑步循环的 16 帧，记录每帧胸口位置。`make_skins.py` 生成浅、中、深 3 种肤色，并把每格缩到 160 像素（游戏里实际画约 90 像素高，`--cell` 可改）。如果动作里带着向前位移（没勾 In Place），渲染脚本会自动抵消，并把测出来的步幅写进 JSON 的 `cycle`，脚不会打滑。
+`render_runner.py` 用 Blender（bpy，不需要显卡）：正交相机侧面朝右、稍微转向镜头并略微俯视，卡通着色（默认不加 3D 黑描边），渲染一个完整跑步循环的 16 帧，记录每帧胸口位置。`make_skins.py` 生成浅、中、深 3 种肤色，并把每格缩到 160 像素（游戏里实际画约 90 像素高，`--cell` 可改）。如果动作里带着向前位移（没勾 In Place），渲染脚本会自动抵消，并把测出来的步幅写进 JSON 的 `cycle`，脚不会打滑。
 
-可调参数：`--yaw`（镜头转向正脸的角度，默认 28）、`--pitch`（俯视角，默认 14）、`--outline`（描边粗细，默认身高的 1.6%）、`--frames`（帧数，默认 16）、`--size`（每帧像素，默认 256）、`--action`（动作名里包含的字，默认 run）。
+可调参数：`--yaw`（镜头转向正脸的角度，默认 28）、`--pitch`（俯视角，默认 14）、`--outline`（3D 黑描边粗细，默认 0 即不加）、`--frames`（帧数，默认 16）、`--size`（每帧像素，默认 256）、`--action`（动作名里包含的字，默认 run）。
+
+## 3. 描边：`soften_ink.py`
+
+游戏里跑者只有约 35–45 像素高，粗黑描边和它在身体内部留下的黑褶（手臂贴着躯干、两腿交叉处）会糊成一团，跑者一多就连成一片黑。所以渲染时不再加 3D 描边，最后一步由 `soften_ink.py` 在 2D 上补一圈细描边，颜色取它挨着的身体部位的深色（部落冲突、王国保卫战的做法），不用纯黑。
+
+```
+python3 art/runners/render3d/soften_ink.py art/runners3d/jogger.png
+```
+
+对已经带粗黑描边的老图也能用：它会认出接近纯黑的墨线，身体内部的墨线用旁边的颜色填掉，外圈的去掉再换成细描边。原图另存为 `<种类>.ink.bak.png`（不进仓库），重跑时总是从原图开始，可以放心改参数再跑。可调：`--line`（描边宽度，图集像素，默认 1.7）、`--dark`（描边亮度为身体颜色的几成，默认 0.38）、`--ink`（多暗算墨线，默认 42）、`--lift`（身体整体提亮，默认 1.06）。

@@ -2455,6 +2455,19 @@ if (location.protocol !== 'file:') fetch('art/runners3d/index.json').then(r => r
     const img = new Image(); img.onload = () => { RUNNER3D[kind] = Object.assign(m, {img}); }; img.src = `art/runners3d/${kind}.png`;
   }).catch(() => {});
 }).catch(() => {});
+// The atlas is drawn at well under half size on most screens; a plain drawImage downscale that far shimmers and
+// muddies the sprite. So keep high-quality pre-shrunk copies of the atlas in 0.1 steps of the on-screen scale
+// (made once, in the background, with createImageBitmap) and draw from the nearest one.
+function r3Scaled(R3, s){
+  if (!(s < .8) || typeof createImageBitmap !== 'function') return null;
+  const k = Math.max(.2, Math.round(s * 10) / 10), c = R3.scaled || (R3.scaled = {});
+  if (c[k] === undefined) {
+    c[k] = null;
+    createImageBitmap(R3.img, {resizeWidth: Math.round(R3.img.width * k), resizeHeight: Math.round(R3.img.height * k), resizeQuality: 'high'})
+      .then(bm => { c[k] = {bm, k}; }).catch(() => {});
+  }
+  return c[k];
+}
 function drawRunner3D(R3, k, skin, bib, x, y, sc, o){
   const R = RUNNER_SPRITE, G2 = RUNNER_RIG, size = (R.size[k] || 1) * sc, Hh = RUNNER3D_H * size;
   const u = Hh / R3.hpx, cyc = (R3.cycle || 1.1) * Hh, n = R3.frames;
@@ -2466,9 +2479,11 @@ function drawRunner3D(R3, k, skin, bib, x, y, sc, o){
   ctx.save(); ctx.translate(x, y - (o.lift || 0)); if (o.rot) ctx.rotate(o.rot); ctx.scale(face, 1);
   if (o.sq > 0) { const p = 1 - o.sq, a = .16 * o.sq * Math.cos(p * Math.PI * 2.4); ctx.scale(1 + a, 1 - a); }
   if (o.alpha != null) ctx.globalAlpha *= o.alpha;
-  ctx.drawImage(R3.img, sx, sy, R3.cw, R3.ch, dx, dy, w, h);
+  const m = ctx.getTransform(), sh = r3Scaled(R3, Math.hypot(m.a, m.b) * u);
+  const blit = () => sh ? ctx.drawImage(sh.bm, sx * sh.k, sy * sh.k, R3.cw * sh.k, R3.ch * sh.k, dx, dy, w, h) : ctx.drawImage(R3.img, sx, sy, R3.cw, R3.ch, dx, dy, w, h);
+  blit();
   if (o.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= Math.min(1, o.flash) * .85;
-    ctx.drawImage(R3.img, sx, sy, R3.cw, R3.ch, dx, dy, w, h); ctx.drawImage(R3.img, sx, sy, R3.cw, R3.ch, dx, dy, w, h); ctx.globalCompositeOperation = 'source-over'; }
+    blit(); blit(); ctx.globalCompositeOperation = 'source-over'; }
   const bi = G2.bibOrder.indexOf(R.kinds[k] + '.' + (bib || 'standard')), c = R3.chest && R3.chest[f];
   if (bi >= 0 && c && runnerSheetOk()) {   // bib on this frame's chest point, nudged to the front of the torso; un-mirrored so it reads
     ctx.translate((c[0] - R3.pivot[0]) * u + (R3.bibFwd ?? .07) * Hh, (c[1] - R3.pivot[1]) * u + (R3.bibDown ?? .03) * Hh); if (face < 0) ctx.scale(-1, 1);
@@ -2580,7 +2595,9 @@ function drawRunner(x, y, u, L, face, ph, o={}){
 }
 function drawEnemies(){
   const af = S.cur.affix;
-  for (const e of S.enemies) {
+  // back to front (smaller y first), so a crowd overlaps the way it stands on the track instead of in spawn order
+  const order = S.enemies.length > 1 ? S.enemies.slice().sort((a, b) => a.y - b.y) : S.enemies;
+  for (const e of order) {
     const u = runnerScale(e), iced = e.stunT > 0 && e.iced;
     if (af.includes('swift') && e.stunT <= 0) { ctx.strokeStyle = 'rgba(244,239,228,.35)'; ctx.lineWidth = 1.5; for (const dy of [-4, 2]) { ctx.beginPath(); ctx.moveTo(e.x - e.face * 9 * u, e.y + dy * u); ctx.lineTo(e.x - e.face * 17 * u, e.y + dy * u); ctx.stroke(); } }
     if (e.k === 'boss') { ctx.save(); ctx.globalAlpha = .22 + Math.sin(S.t*5)*.08; ctx.fillStyle = e.look.cat ? '#9b87ff' : '#ff9d3a'; ctx.beginPath(); ctx.arc(e.x, e.y, 26, 0, Math.PI*2); ctx.fill(); ctx.restore(); }
