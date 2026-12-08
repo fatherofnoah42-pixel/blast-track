@@ -40,4 +40,16 @@ python art/runners/render3d/render_runner.py --in Strawhat_Cat.fbx --kind yawn -
 # 缩到每格 200 像素（不做肤色），再补描边；--ink 0：黑猫的毛不能当成墨线去掉
 python3 art/runners/render3d/soften_ink.py art/runners3d/yawn.png --ink 0
 ```
-（缩放那一步本次是手动做的：用 Lanczos 把 256 像素的格子缩到 200，并按同样比例改 JSON 里的 `pivot`、`chest`、`hpx`，加上 `"skins": 1`。）
+其中缩放一步用 `shrink_atlas.py`：
+```
+python3 art/runners/render3d/shrink_atlas.py art/runners3d/yawn.png --cell 200
+```
+
+## Boss：Slimo（黏液国王，king）
+
+```
+python art/runners/render3d/render_runner.py --in Mutant_Walking.fbx --kind king --out art/runners3d
+python3 art/runners/render3d/shrink_atlas.py art/runners3d/king.png --cell 200
+python3 art/runners/render3d/soften_ink.py art/runners3d/king.png --ink 0
+```
+然后把 `king` 加进 `art/runners3d/index.json`，并在 `tools/script.js` 的 `BOSS3D_SC` 里写上高度倍数。其他 Boss 照这个做。

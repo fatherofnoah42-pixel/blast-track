@@ -2453,9 +2453,10 @@ const runnerSheetOk = () => runnerSheet.complete && runnerSheet.naturalWidth > 0
 // they replace the painted 5-frame sprites. A true run cycle (usually 16 frames) stepped by ground covered, so the
 // feet don't slide; rows are skin tones; "chest" holds where the bib goes on each frame.
 const RUNNER3D = {}, RUNNER3D_H = 40;
-// the Yawn boss (Nox, the straw-hat cat) uses the same 3D atlas path when art/runners3d/index.json lists "yawn"; drawn this
-// many runner heights tall; the vector cat stays as the fallback while it loads
-const YAWN3D_SC = 1.5;   // character height in field units at size 1, matching the painted runners
+// Bosses use the same 3D atlas path when art/runners3d/index.json lists their id (yawn: Nox the straw-hat cat; king: Slimo,
+// the red-eyed mutant); drawn this many runner heights tall. Until the atlas loads, the vector drawing stays as the fallback.
+const BOSS3D_SC = {yawn: 1.5, king: 1.5};
+const boss3D = id => BOSS3D_SC[id] && RUNNER3D[id] ? id : null;   // character height in field units at size 1, matching the painted runners
 if (location.protocol !== 'file:') fetch('art/runners3d/index.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(list => {
   for (const kind of list) fetch(`art/runners3d/${kind}.json`).then(r => r.json()).then(m => {
     const img = new Image(); img.onload = () => { RUNNER3D[kind] = Object.assign(m, {img}); }; img.src = `art/runners3d/${kind}.png`;
@@ -2610,6 +2611,7 @@ function drawEnemies(){
     if (e.boss === 'king') { ctx.save(); ctx.globalAlpha = .18; ctx.strokeStyle = '#ffcf3a'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(e.x, e.y, 80, 0, Math.PI*2); ctx.stroke(); ctx.restore(); }
     if (e.dashT > 0) { ctx.strokeStyle = 'rgba(255,157,58,.6)'; ctx.lineWidth = 3; for (const dy of [-10, 0, 10]) { ctx.beginPath(); ctx.moveTo(e.x - e.face * 20, e.y + dy); ctx.lineTo(e.x - e.face * 44, e.y + dy); ctx.stroke(); } }
     if (e.inv > 0) { ctx.save(); ctx.globalAlpha = .5 + Math.sin(S.t*30)*.3; }
+    const b3 = e.k === 'boss' && !e.mini ? boss3D(e.boss || 'yawn') : null;
     const akey = e.k === 'boss' ? 'boss.' + (e.boss || 'yawn') : e.mini ? 'runner.mini' : e.goldArmor ? 'runner.gold' : 'runner.' + e.k;
     if (e.hit > 0 && art(akey)) ctx.globalAlpha = .55;
     const lift = e.k === 'hop' ? Math.abs(Math.sin(e.ph * .5)) * 3 + (e.hopT > 0 ? Math.sin(e.hopT / .45 * Math.PI) * 12 : 0) : 0;
@@ -2619,7 +2621,7 @@ function drawEnemies(){
       if (e.golden) { const bx = e.x - e.face * 7*u, by = e.y - 6*u - lift; ctx.fillStyle = '#ffcf3a'; ctx.strokeStyle = INK; ctx.lineWidth = .6*u; ctx.fillRect(bx - 2.6*u, by - 2.6*u, 5.2*u, 5.2*u); ctx.strokeRect(bx - 2.6*u, by - 2.6*u, 5.2*u, 5.2*u); ctx.fillStyle = '#5a3b00'; ctx.font = `900 ${4.2*u}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('?', bx, by + 1.6*u); }
       if (e.k === 'arm' && !e.mini) { const bx = e.x - e.face * 6*u, by = e.y - 9*u; ctx.fillStyle = e.stripT > 0 ? 'rgba(255,107,107,.95)' : '#cfe2ff'; ctx.strokeStyle = INK; ctx.lineWidth = .5*u; ctx.beginPath(); ctx.moveTo(bx - 2*u, by - 2.4*u); ctx.lineTo(bx + 2*u, by - 2.4*u); ctx.lineTo(bx + 2*u, by + .4*u); ctx.lineTo(bx, by + 2.4*u); ctx.lineTo(bx - 2*u, by + .4*u); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     }
-    else if (e.look.cat && RUNNER3D.yawn && drawRunner3D(RUNNER3D.yawn, 'yawn', 0, null, e.x, e.y + 14, YAWN3D_SC,
+    else if (b3 && drawRunner3D(RUNNER3D[b3], b3, 0, null, e.x, e.y + 14, BOSS3D_SC[b3],
                {face:e.face, phase: e.stunT > 0 || e.lureT > 0 ? null : e.ph, flash: e.hit > 0 ? e.hit / .08 : 0, sq: e.sq > 0 ? e.sq / .22 : 0})) {}
     else if (e.look.cat) drawCat(e.x, e.y + 2, u * .62, e.face, e.ph, {hit: e.hit > 0, ice: iced});
     else if (e.look.glitch && !RM) { ctx.save(); ctx.globalAlpha = .35; drawRunner(e.x - 3 + Math.sin(S.t * 30) * 2, e.y, u, {...e.look, shirt:'#ff3b6b'}, e.face, e.ph, {noShadow:true}); drawRunner(e.x + 3, e.y, u, {...e.look, shirt:'#00e0ff'}, e.face, e.ph, {noShadow:true}); ctx.restore();
@@ -2629,7 +2631,7 @@ function drawEnemies(){
     if (e.inv > 0) ctx.restore();
     if (e.inspired) { ctx.fillStyle = '#7be36a'; ctx.beginPath(); ctx.arc(e.x + 4*u, e.y - 13*u, 1.6, 0, Math.PI*2); ctx.fill(); }
     if (e.boss === 'jerry' && e.adapt) { ctx.font = CJK(900, 11); ctx.textAlign = 'center'; const tx = '🛡 ' + tr(TOW[e.adapt].short), w = ctx.measureText(tx).width + 8; ctx.fillStyle = 'rgba(11,18,32,.85)'; ctx.fillRect(e.x - w/2, e.y - 14*u - 24, w, 14); ctx.fillStyle = '#6fb8ff'; ctx.fillText(tx, e.x, e.y - 14*u - 13); }
-    const top = e.look.cat && RUNNER3D.yawn ? e.y + 14 - RUNNER3D_H * YAWN3D_SC + 2 : e.y - 14 * u;   // the 3D cat stands taller than the vector one
+    const top = b3 ? e.y + 14 - RUNNER3D_H * BOSS3D_SC[b3] + 2 : e.y - 14 * u;   // a 3D boss stands taller than the vector one
     if (iced) { ctx.fillStyle = 'rgba(207,239,255,.45)'; ctx.strokeStyle = 'rgba(207,239,255,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(e.x - 8*u, top, 16*u, 26*u, 3); ctx.fill(); ctx.stroke(); }
     if (e.slowT > 0 && !iced) { ctx.fillStyle = '#8fd3ff'; for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.arc(e.x + rnd(-6, 6)*u, e.y + 10*u, 1.4, 0, Math.PI*2); ctx.fill(); } }
     if (e.shield > 0) { ctx.beginPath(); ctx.ellipse(e.x, e.y - 2*u, 10*u, 14*u, 0, 0, Math.PI*2); ctx.strokeStyle = `rgba(124,196,255,${.2 + .5 * e.shield / e.shieldMax})`; ctx.lineWidth = 1.4; ctx.stroke(); }
@@ -2649,7 +2651,7 @@ function drawEnemies(){
     const fk = f.k === 'boss' ? 'boss.' + (f.boss || 'yawn') : f.mini ? 'runner.mini' : 'runner.' + (f.k || 'norm');
     if (drawArt(fk, f.x, f.y + 11*f.sc, {face:f.face, rot:f.rot})) {}
     else if (f.sprite && drawRunnerSprite(f.mini ? 'norm' : f.k, f.skin || 0, f.bib, f.x, f.y + 11*f.sc, f.mini ? .7 : 1, {face:f.face, rot:f.rot, noShadow:true, noRing:true})) {}
-    else if (f.look.cat && RUNNER3D.yawn && drawRunner3D(RUNNER3D.yawn, 'yawn', 0, null, f.x, f.y + 12, YAWN3D_SC, {face:f.face, rot:f.rot, noShadow:true})) {}
+    else if (f.k === 'boss' && !f.mini && boss3D(f.boss || 'yawn') && drawRunner3D(RUNNER3D[f.boss || 'yawn'], f.boss || 'yawn', 0, null, f.x, f.y + 12, BOSS3D_SC[f.boss || 'yawn'], {face:f.face, rot:f.rot, noShadow:true})) {}
     else if (f.look.cat) drawCat(f.x, f.y, f.sc * .62, f.face, f.ph, {rot:f.rot, noShadow:true});
     else drawRunner(f.x, f.y, f.sc, f.look, f.face, f.ph, {rot:f.rot, noShadow:true, box:f.golden});
     ctx.restore();
