@@ -9,6 +9,6 @@
 
 种类名：`jogger` 慢跑者、`endurance` 耐力跑者、`rain` 雨衣跑者、`spring` 弹簧鞋跑者、`headphone` 降噪耳机跑者、`whale` 巨鲸。
 
-Boss 也可以用这里的 3D 图：把 Boss 的 id 列进 `index.json`，并在 `tools/script.js` 的 `BOSS3D_SC` 里写上它画成普通跑者的几倍高。Boss 图只有 1 行（没有肤色变化），每格 200 像素；图没加载完时照旧画矢量小人。现在有：`yawn`（Nox，草帽黑猫，原地跑）、`king`（Slimo 黏液国王，红眼光头怪，Mutant Walking），都是 1.5 倍高。
+Boss 也可以用这里的 3D 图：把 Boss 的 id 列进 `index.json`，并在 `tools/script.js` 的 `BOSS3D_SC` 里写上它画成普通跑者的几倍高。Boss 图只有 1 行（没有肤色变化），每格 200 像素；图没加载完时照旧画矢量小人。现在有：`yawn`（Nox，草帽黑猫，原地跑）、`king`（Slimo 黏液国王，红眼光头怪，Mutant Walking）、`shiti`（Chuckles 笑声，粉色长裙女士，边走边转圈，24 帧），都是 1.5 倍高。
 
 制作方法见 `art/runners/render3d/README.md`。JSON 里可以手动微调：`cycle`（跑一个循环前进几个身高，默认 1.1，脚打滑时调它）、`bibFwd` / `bibDown`（号码布前后、上下偏移，按身高比例）、`bibScale`（号码布大小）。

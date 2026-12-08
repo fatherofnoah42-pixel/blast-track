@@ -2455,7 +2455,7 @@ const runnerSheetOk = () => runnerSheet.complete && runnerSheet.naturalWidth > 0
 const RUNNER3D = {}, RUNNER3D_H = 40;
 // Bosses use the same 3D atlas path when art/runners3d/index.json lists their id (yawn: Nox the straw-hat cat; king: Slimo,
 // the red-eyed mutant); drawn this many runner heights tall. Until the atlas loads, the vector drawing stays as the fallback.
-const BOSS3D_SC = {yawn: 1.5, king: 1.5};
+const BOSS3D_SC = {yawn: 1.5, king: 1.5, shiti: 1.5};
 const boss3D = id => BOSS3D_SC[id] && RUNNER3D[id] ? id : null;   // character height in field units at size 1, matching the painted runners
 if (location.protocol !== 'file:') fetch('art/runners3d/index.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(list => {
   for (const kind of list) fetch(`art/runners3d/${kind}.json`).then(r => r.json()).then(m => {

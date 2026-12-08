@@ -53,3 +53,12 @@ python3 art/runners/render3d/shrink_atlas.py art/runners3d/king.png --cell 200
 python3 art/runners/render3d/soften_ink.py art/runners3d/king.png --ink 0
 ```
 然后把 `king` 加进 `art/runners3d/index.json`，并在 `tools/script.js` 的 `BOSS3D_SC` 里写上高度倍数。其他 Boss 照这个做。
+
+## Boss：Chuckles（笑声，shiti）
+
+自定义舞蹈骨骼（不是 Mixamo），动画 Traveling Twirl 一圈 110 帧，所以多渲染几帧，转圈才不跳：
+```
+python art/runners/render3d/render_runner.py --in Shiti_DanceWalk.fbx --kind shiti --frames 24 --out art/runners3d
+python3 art/runners/render3d/shrink_atlas.py art/runners3d/shiti.png --cell 200
+python3 art/runners/render3d/soften_ink.py art/runners3d/shiti.png --ink 0
+```
