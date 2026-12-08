@@ -41,6 +41,9 @@ ap.add_argument('--rim', type=float, default=0.0, help='back light from behind a
 ap.add_argument('--sat', type=float, default=1.3, help='saturation boost to sit next to the bold painted art')
 ap.add_argument('--contrast', type=float, default=1.08)
 ap.add_argument('--samples', type=int, default=64)
+ap.add_argument('--hide', default='', help='comma-separated; meshes whose name contains one of these are not rendered (a speech bubble, a prop)')
+ap.add_argument('--f0', type=float, default=None, help='first frame of the cycle, when the clip repeats itself inside its range')
+ap.add_argument('--f1', type=float, default=None, help='frame where the cycle starts over (not drawn): the cycle is f0 up to f1')
 args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else None)
 
 HEIGHT = 1.8
@@ -61,6 +64,9 @@ skinned = [o for o in meshes if o.parent == arm or any(md.type == 'ARMATURE' for
 for o in meshes:
     if o not in skinned: o.hide_render = True; o.hide_set(True)
 meshes = skinned
+_hide = [h.strip().lower() for h in args.hide.split(',') if h.strip()]
+for o in list(meshes):
+    if any(h in o.name.lower() for h in _hide): o.hide_render = True; o.hide_set(True); meshes.remove(o)
 if not arm or not meshes: sys.exit('need an armature and at least one mesh')
 actions = list(bpy.data.actions)
 if not actions: sys.exit('no animation in the file')
@@ -71,6 +77,8 @@ if hasattr(arm.animation_data, 'action_slot') and getattr(act, 'slots', None):
     try: arm.animation_data.action_slot = act.slots[0]
     except Exception: pass
 f0, f1 = act.frame_range
+if args.f0 is not None: f0 = args.f0
+if args.f1 is not None: f1 = args.f1
 print(f'action "{act.name}" frames {f0:.0f}-{f1:.0f} ({len(actions)} actions in file)')
 
 

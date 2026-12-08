@@ -62,3 +62,22 @@ python art/runners/render3d/render_runner.py --in Shiti_DanceWalk.fbx --kind shi
 python3 art/runners/render3d/shrink_atlas.py art/runners3d/shiti.png --cell 200
 python3 art/runners/render3d/soften_ink.py art/runners3d/shiti.png --ink 0
 ```
+
+## Boss：Rocco（光头，lucas）
+
+摩托车手，自制 5 根骨骼的骨架（`Vehicle`、`Frame and rider`、前后轴、`Chat bubble`），不是人形：动作 `Ride_WhatsUp` 里只有车轮在转（57 帧一整圈，28 帧半圈，轮子对称所以半圈看不出接缝）。FBX 里带一个对话气泡网格，用 `--hide dialogue` 不渲染它；`--f0 1 --f1 29` 只渲半个周期，16 帧就是一个完整循环，不重复。没有胸骨，所以 `chest` 为空（Boss 本来就不贴号码布）。车轮半圈 ≈ 0.66 个车手加车的高度，所以 `cycle` 手动写 0.66，轮子才不打滑。
+```
+python art/runners/render3d/render_runner.py --in Lucas_WhatsUp.fbx --kind lucas --action ride --hide dialogue --f0 1 --f1 29 --out art/runners3d
+python3 art/runners/render3d/shrink_atlas.py art/runners3d/lucas.png --cell 200
+python3 art/runners/render3d/soften_ink.py art/runners3d/lucas.png --ink 0
+```
+
+## Boss：Aurum（金王，gilg）
+
+自制人形骨架（23 根骨骼，手上有 `Brush socket` 绑着一把大号刷子）。动作用 `BrushRun_InPlace`（原地跑，60 帧循环）；步幅 `cycle` 1.723 是用 `BrushRun_Forward` 测出来的（向前跑的版本，渲染脚本会算出位移并写进 JSON），再手动抄到原地版的 JSON 里。
+```
+python art/runners/render3d/render_runner.py --in Ryan_BrushRun.fbx --kind gilg --action inplace --out art/runners3d
+python3 art/runners/render3d/shrink_atlas.py art/runners3d/gilg.png --cell 200
+python3 art/runners/render3d/soften_ink.py art/runners3d/gilg.png --ink 0
+```
+两个 Boss 都要加进 `art/runners3d/index.json` 和 `tools/script.js` 的 `BOSS3D_SC`。`render_runner.py` 新增的选项：`--hide`（不渲染名字里含某些字的网格）、`--f0` / `--f1`（手动指定一个循环的起止帧）。
