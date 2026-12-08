@@ -6,7 +6,7 @@ DEVICES = [
  # id, (zh, en, fr) name, (zh, en, fr) short, (zh, en, fr) desc, cost, dmg, rate, range, rad, slow, chain, armor, color, extra
  ('dart', ('易拉罐投手', 'Can Thrower', 'Lanceur de canettes'), ('易拉罐', 'Can', 'Canette'),
   ('单体投掷易拉罐，三条路线都只打一个目标；对耐力跑者只有 25% 效果', 'Throws cans at one runner at a time on every path; only 25% vs endurance runners', 'Lance des canettes sur un seul coureur, quelle que soit la voie ; 25 % seulement contre les endurants'),
-  100, 1.25, .5, 95, 0, 0, 0, .25, '#ff6b6b', 'shots=1'),
+  100, 1.1, .5, 95, 0, 0, 0, .25, '#ff6b6b', 'shots=1'),
  ('bomb', ('香蕉皮投手', 'Banana Peeler', 'Lance-peaux'), ('香蕉皮', 'Banana', 'Banane'),
   ('往跑道上扔香蕉皮陷阱，踩到的几个人一起滑倒；触发一次就失效', 'Tosses banana-peel traps onto the track; the runners who step on one slip together, then the peel is spent', 'Lance des pièges en peau de banane sur la piste ; ceux qui marchent dessus glissent ensemble, puis la peau disparaît'),
   160, 3, 1.2, 90, 20, 0, 0, 1, '#ffd84a', 'hitCap=4; slip=0.6; peelMax=4; peelLife=8; bombs=1; spread=14'),
