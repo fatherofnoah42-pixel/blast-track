@@ -106,7 +106,8 @@ def main():
         if not pr or not pr[0]: continue
         k = 0.6 / pr[0]; c = [p * k for p in pr]
         br = sum(1 for i in range(1, len(c)) if c[i] < c[i - 1] * 0.97)
-        print(f"{lid} {tag:8s} w5={c[4]:.2f} w10={c[9]:.2f} w15={c[14]:.2f} w20={c[19]:.2f}  x{c[19] / c[0]:.1f} from w1, breathers={br}")
+        q = lambda f: c[min(len(c) - 1, round(f * (len(c) - 1)))]   # quarter points, so 10-wave levels read like 20-wave ones
+        print(f"{lid} {tag:8s} {len(c)} waves: 1/4={q(.25):.2f} 1/2={q(.5):.2f} 3/4={q(.75):.2f} last={c[-1]:.2f}  x{c[-1] / c[0]:.1f} from w1, breathers={br}")
         print('    ' + ' '.join(f'{p:.2f}' for p in c))
 
 

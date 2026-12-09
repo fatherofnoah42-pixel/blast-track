@@ -2,7 +2,7 @@
  "start_gold": 420,
  "tower": {
   "cost": 100,
-  "dps": 2.24
+  "dps": 2.464
  },
  "kill_zone": 225.9,
  "efficiency": 0.6,
@@ -10,7 +10,7 @@
   {
    "groups": [
     {
-     "hp": 5.6,
+     "hp": 3.1,
      "count": 11,
      "speed": 55,
      "spacing": 0.598,
@@ -22,7 +22,7 @@
   {
    "groups": [
     {
-     "hp": 6.5,
+     "hp": 3,
      "count": 12,
      "speed": 55,
      "spacing": 0.576,
@@ -34,14 +34,14 @@
   {
    "groups": [
     {
-     "hp": 7.5,
+     "hp": 3.1,
      "count": 14,
      "speed": 55,
      "spacing": 0.554,
      "bounty": 6
     },
     {
-     "hp": 9.0,
+     "hp": 3.7199999999999998,
      "count": 2,
      "speed": 52,
      "spacing": 0.554,
@@ -53,28 +53,28 @@
   {
    "groups": [
     {
-     "hp": 8.7,
+     "hp": 3.8,
      "count": 15,
      "speed": 55,
      "spacing": 0.532,
      "bounty": 6
     },
     {
-     "hp": 10.44,
+     "hp": 4.56,
      "count": 2,
      "speed": 52,
      "spacing": 0.532,
      "bounty": 8
     },
     {
-     "hp": 10.44,
+     "hp": 4.56,
      "count": 2,
      "speed": 55,
      "spacing": 0.532,
      "bounty": 8
     },
     {
-     "hp": 20,
+     "hp": 8.7,
      "count": 2,
      "speed": 42,
      "spacing": 0.6916000000000001,
@@ -86,28 +86,28 @@
   {
    "groups": [
     {
-     "hp": 9.9,
+     "hp": 7.6,
      "count": 17,
      "speed": 55,
      "spacing": 0.51,
      "bounty": 6
     },
     {
-     "hp": 11.88,
+     "hp": 9.12,
      "count": 2,
      "speed": 52,
      "spacing": 0.51,
      "bounty": 8
     },
     {
-     "hp": 11.88,
+     "hp": 9.12,
      "count": 2,
      "speed": 55,
      "spacing": 0.51,
      "bounty": 8
     },
     {
-     "hp": 22.8,
+     "hp": 17.5,
      "count": 2,
      "speed": 42,
      "spacing": 0.663,
@@ -119,28 +119,28 @@
   {
    "groups": [
     {
-     "hp": 11.3,
+     "hp": 10.4,
      "count": 18,
      "speed": 55,
      "spacing": 0.488,
      "bounty": 6
     },
     {
-     "hp": 13.56,
+     "hp": 12.48,
      "count": 3,
      "speed": 52,
      "spacing": 0.488,
      "bounty": 8
     },
     {
-     "hp": 13.56,
+     "hp": 12.48,
      "count": 3,
      "speed": 55,
      "spacing": 0.488,
      "bounty": 8
     },
     {
-     "hp": 26,
+     "hp": 23.9,
      "count": 3,
      "speed": 42,
      "spacing": 0.6344,
@@ -152,35 +152,35 @@
   {
    "groups": [
     {
-     "hp": 12.7,
+     "hp": 12.6,
      "count": 20,
      "speed": 55,
      "spacing": 0.46599999999999997,
      "bounty": 6
     },
     {
-     "hp": 15.239999999999998,
+     "hp": 15.12,
      "count": 3,
      "speed": 52,
      "spacing": 0.46599999999999997,
      "bounty": 8
     },
     {
-     "hp": 15.239999999999998,
+     "hp": 15.12,
      "count": 3,
      "speed": 55,
      "spacing": 0.46599999999999997,
      "bounty": 8
     },
     {
-     "hp": 12.7,
+     "hp": 12.6,
      "count": 2,
      "speed": 62,
      "spacing": 0.46599999999999997,
      "bounty": 8
     },
     {
-     "hp": 29.2,
+     "hp": 29,
      "count": 3,
      "speed": 42,
      "spacing": 0.6058,
@@ -192,35 +192,35 @@
   {
    "groups": [
     {
-     "hp": 14.2,
+     "hp": 14.1,
      "count": 21,
      "speed": 55,
      "spacing": 0.444,
      "bounty": 6
     },
     {
-     "hp": 17.04,
+     "hp": 16.919999999999998,
      "count": 3,
      "speed": 52,
      "spacing": 0.444,
      "bounty": 8
     },
     {
-     "hp": 17.04,
+     "hp": 16.919999999999998,
      "count": 3,
      "speed": 55,
      "spacing": 0.444,
      "bounty": 8
     },
     {
-     "hp": 14.2,
+     "hp": 14.1,
      "count": 2,
      "speed": 62,
      "spacing": 0.444,
      "bounty": 8
     },
     {
-     "hp": 32.7,
+     "hp": 32.4,
      "count": 4,
      "speed": 42,
      "spacing": 0.5772,
@@ -232,35 +232,35 @@
   {
    "groups": [
     {
-     "hp": 15.9,
+     "hp": 16,
      "count": 23,
      "speed": 55,
      "spacing": 0.42200000000000004,
      "bounty": 6
     },
     {
-     "hp": 19.08,
+     "hp": 19.2,
      "count": 3,
      "speed": 52,
      "spacing": 0.42200000000000004,
      "bounty": 8
     },
     {
-     "hp": 19.08,
+     "hp": 19.2,
      "count": 4,
      "speed": 55,
      "spacing": 0.42200000000000004,
      "bounty": 8
     },
     {
-     "hp": 15.9,
+     "hp": 16,
      "count": 2,
      "speed": 62,
      "spacing": 0.42200000000000004,
      "bounty": 8
     },
     {
-     "hp": 36.6,
+     "hp": 36.8,
      "count": 5,
      "speed": 42,
      "spacing": 0.5486000000000001,
@@ -272,52 +272,52 @@
   {
    "groups": [
     {
-     "hp": 17.6,
+     "hp": 14.6,
      "count": 24,
      "speed": 55,
-     "spacing": 0.4,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 21.12,
+     "hp": 17.52,
      "count": 3,
      "speed": 52,
-     "spacing": 0.4,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 21.12,
+     "hp": 17.52,
      "count": 4,
      "speed": 55,
-     "spacing": 0.4,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 17.6,
+     "hp": 14.6,
      "count": 3,
      "speed": 62,
-     "spacing": 0.4,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 52.800000000000004,
+     "hp": 43.8,
      "count": 1,
      "speed": 30,
-     "spacing": 0.52,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 40.5,
+     "hp": 33.6,
      "count": 5,
      "speed": 42,
-     "spacing": 0.52,
+     "spacing": 0.546,
      "bounty": 12
     },
     {
-     "hp": 324,
+     "hp": 269,
      "count": 1,
      "speed": 26,
-     "spacing": 0.4,
+     "spacing": 0.42,
      "bounty": 80
     }
    ],
@@ -326,45 +326,45 @@
   {
    "groups": [
     {
-     "hp": 19.5,
+     "hp": 16.2,
      "count": 26,
      "speed": 55,
-     "spacing": 0.378,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 23.4,
+     "hp": 19.439999999999998,
      "count": 4,
      "speed": 52,
-     "spacing": 0.378,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 23.4,
+     "hp": 19.439999999999998,
      "count": 4,
      "speed": 55,
-     "spacing": 0.378,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 19.5,
+     "hp": 16.2,
      "count": 3,
      "speed": 62,
-     "spacing": 0.378,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 58.5,
+     "hp": 48.599999999999994,
      "count": 1,
      "speed": 30,
-     "spacing": 0.4914,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 44.8,
+     "hp": 37.3,
      "count": 6,
      "speed": 42,
-     "spacing": 0.4914,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -373,45 +373,45 @@
   {
    "groups": [
     {
-     "hp": 21.4,
+     "hp": 19.1,
      "count": 27,
      "speed": 55,
-     "spacing": 0.356,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 25.679999999999996,
+     "hp": 22.92,
      "count": 4,
      "speed": 52,
-     "spacing": 0.356,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 25.679999999999996,
+     "hp": 22.92,
      "count": 4,
      "speed": 55,
-     "spacing": 0.356,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 21.4,
+     "hp": 19.1,
      "count": 3,
      "speed": 62,
-     "spacing": 0.356,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 64.19999999999999,
+     "hp": 57.300000000000004,
      "count": 1,
      "speed": 30,
-     "spacing": 0.4628,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 49.2,
+     "hp": 43.9,
      "count": 6,
      "speed": 42,
-     "spacing": 0.4628,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -423,42 +423,42 @@
      "hp": 23.5,
      "count": 28,
      "speed": 55,
-     "spacing": 0.334,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
      "hp": 28.2,
      "count": 4,
      "speed": 52,
-     "spacing": 0.334,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
      "hp": 28.2,
      "count": 5,
      "speed": 55,
-     "spacing": 0.334,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
      "hp": 23.5,
      "count": 4,
      "speed": 62,
-     "spacing": 0.334,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
      "hp": 70.5,
      "count": 1,
      "speed": 30,
-     "spacing": 0.43420000000000003,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
      "hp": 54,
      "count": 7,
      "speed": 42,
-     "spacing": 0.43420000000000003,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -467,45 +467,45 @@
   {
    "groups": [
     {
-     "hp": 25.6,
+     "hp": 27.3,
      "count": 30,
      "speed": 55,
-     "spacing": 0.312,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 30.72,
+     "hp": 32.76,
      "count": 4,
      "speed": 52,
-     "spacing": 0.312,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 30.72,
+     "hp": 32.76,
      "count": 5,
      "speed": 55,
-     "spacing": 0.312,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 25.6,
+     "hp": 27.3,
      "count": 4,
      "speed": 62,
-     "spacing": 0.312,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 76.80000000000001,
+     "hp": 81.9,
      "count": 1,
      "speed": 30,
-     "spacing": 0.4056,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 58.9,
+     "hp": 62.8,
      "count": 8,
      "speed": 42,
-     "spacing": 0.4056,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -514,45 +514,45 @@
   {
    "groups": [
     {
-     "hp": 27.8,
+     "hp": 35.1,
      "count": 31,
      "speed": 55,
-     "spacing": 0.29000000000000004,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 33.36,
+     "hp": 42.12,
      "count": 4,
      "speed": 52,
-     "spacing": 0.29000000000000004,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 33.36,
+     "hp": 42.12,
      "count": 5,
      "speed": 55,
-     "spacing": 0.29000000000000004,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 27.8,
+     "hp": 35.1,
      "count": 4,
      "speed": 62,
-     "spacing": 0.29000000000000004,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 83.4,
+     "hp": 105.30000000000001,
      "count": 2,
      "speed": 30,
-     "spacing": 0.37700000000000006,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 63.9,
+     "hp": 80.7,
      "count": 8,
      "speed": 42,
-     "spacing": 0.37700000000000006,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -561,45 +561,45 @@
   {
    "groups": [
     {
-     "hp": 30.2,
+     "hp": 45.8,
      "count": 33,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 36.239999999999995,
+     "hp": 54.959999999999994,
      "count": 5,
      "speed": 52,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 36.239999999999995,
+     "hp": 54.959999999999994,
      "count": 6,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 30.2,
+     "hp": 45.8,
      "count": 4,
      "speed": 62,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 90.6,
+     "hp": 137.39999999999998,
      "count": 2,
      "speed": 30,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 69.5,
+     "hp": 105.3,
      "count": 9,
      "speed": 42,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -608,45 +608,45 @@
   {
    "groups": [
     {
-     "hp": 32.6,
+     "hp": 57,
      "count": 34,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 39.12,
+     "hp": 68.39999999999999,
      "count": 5,
      "speed": 52,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 39.12,
+     "hp": 68.39999999999999,
      "count": 6,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 32.6,
+     "hp": 57,
      "count": 4,
      "speed": 62,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 97.80000000000001,
+     "hp": 171,
      "count": 2,
      "speed": 30,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 75,
+     "hp": 131.1,
      "count": 9,
      "speed": 42,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -655,45 +655,45 @@
   {
    "groups": [
     {
-     "hp": 35.2,
+     "hp": 66.3,
      "count": 36,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 42.24,
+     "hp": 79.55999999999999,
      "count": 5,
      "speed": 52,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 42.24,
+     "hp": 79.55999999999999,
      "count": 6,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 35.2,
+     "hp": 66.3,
      "count": 5,
      "speed": 62,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 105.60000000000001,
+     "hp": 198.89999999999998,
      "count": 2,
      "speed": 30,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 81,
+     "hp": 152.5,
      "count": 10,
      "speed": 42,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -702,45 +702,45 @@
   {
    "groups": [
     {
-     "hp": 37.8,
+     "hp": 75.7,
      "count": 37,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 45.35999999999999,
+     "hp": 90.84,
      "count": 5,
      "speed": 52,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 45.35999999999999,
+     "hp": 90.84,
      "count": 6,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 37.8,
+     "hp": 75.7,
      "count": 5,
      "speed": 62,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 113.39999999999999,
+     "hp": 227.10000000000002,
      "count": 2,
      "speed": 30,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 86.9,
+     "hp": 174.1,
      "count": 11,
      "speed": 42,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 12
     }
    ],
@@ -749,52 +749,52 @@
   {
    "groups": [
     {
-     "hp": 40.6,
+     "hp": 66.7,
      "count": 39,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 6
     },
     {
-     "hp": 48.72,
+     "hp": 80.04,
      "count": 5,
      "speed": 52,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 48.72,
+     "hp": 80.04,
      "count": 7,
      "speed": 55,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 40.6,
+     "hp": 66.7,
      "count": 5,
      "speed": 62,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 8
     },
     {
-     "hp": 121.80000000000001,
+     "hp": 200.10000000000002,
      "count": 2,
      "speed": 30,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 30
     },
     {
-     "hp": 93.4,
+     "hp": 153.4,
      "count": 11,
      "speed": 42,
-     "spacing": 0.36400000000000005,
+     "spacing": 0.546,
      "bounty": 12
     },
     {
-     "hp": 1214,
+     "hp": 1994,
      "count": 1,
      "speed": 26,
-     "spacing": 0.28,
+     "spacing": 0.42,
      "bounty": 80
     }
    ],

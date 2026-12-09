@@ -692,4 +692,19 @@ T.update({
 T.update({
 '点跑道外的空地放置装置，再点装置直接升级。': ('Tap any free ground off the track to place a device, then tap the device to upgrade it.', 'Touchez un terrain libre hors de la piste pour poser un dispositif, puis touchez-le pour l’améliorer.'),
 '点跑道外的空地放置装置，再点「开始第 1 波」': ('Tap free ground off the track to place a device, then press “Start wave 1”', 'Touchez un terrain libre hors de la piste pour poser un dispositif, puis « Lancer la vague 1 »'),
+# P0 (Dec 2026): first-minutes rework, combo preview, side panel
+'{x}要先升到「{y}」': ('{x} needs “{y}” first', '{x} doit d’abord avoir « {y} »'),
+'这关还没打出组合。试试：{a} + {b} → {c}': ('No combos this level yet. Try {a} + {b} → {c}', 'Aucun combo dans ce niveau. Essaie {a} + {b} → {c}'),
+'先升到「{x}」': ('Upgrade to “{x}” first', 'Améliore d’abord jusqu’à « {x} »'),
+'已和{x}连上': ('Linked with {x}', 'Relié à {x}'),
+'原型设置：跑步加成模拟、跑道、配置表、美术导入': ('Prototype settings: running boost simulator, track, config sheet, art import', 'Réglages du prototype : simulation du bonus de course, piste, tableur de config, import d’images'),
+'能组合': ('Can combo', 'Combo possible'),
+'在射程重叠处放{x}': ('Place a {x} where the circles overlap', 'Pose un {x} là où les cercles se chevauchent'),
+'开始第一关': ('Play level 1', 'Jouer le niveau 1'),
+'新': ('New', 'Nouveau'),
+'还没触发过。需要：{x}': ('Not triggered yet. Needs: {x}', 'Pas encore déclenché. Il faut : {x}'),
+'组合就位：{x}': ('Combo ready: {x}', 'Combo prêt : {x}'),
+'区块君赞助 +{g} GST': ('Blocky chips in +{g} GST', 'Blocky offre +{g} GST'),
+'（需升级）': ('(needs upgrade)', '(amélioration requise)'),
+'{x}还没解锁': ('{x} not unlocked yet', '{x} pas encore débloqué'),
 })

@@ -393,6 +393,32 @@ body.land .controls .primary{flex-basis:100%}
 @media (prefers-reduced-motion: reduce){.st-txt,.kcard,.stars3 i.on,.cm-node.next button{animation:none}}
 @media (max-width:380px){.val{font-size:20px}h1{font-size:34px}.cell{padding-left:26px}}
 @media (prefers-reduced-motion: reduce){.combo.pop{animation:none}button{transition:none}}
+/* ===== P0 (Dec 2026): one device panel per layout, combo preview, prototype options folded ===== */
+/* phones: the device panel is a sheet pinned to the bottom of the screen (wide screens use the side panel) */
+.pop{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:40;width:auto;max-width:480px;margin:0 auto;max-height:min(56vh,470px);overflow-y:auto;
+  padding:10px 12px calc(12px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;animation:sheetIn .18s ease-out}
+.pop::before,.pop.above::before{display:none}
+@keyframes sheetIn{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
+body:not(.land) .side .dock{display:none}
+body.land .side .controls{order:2}body.land .side .dock{order:3}body.land .side .mine{order:4}
+.dock.flash{animation:dockFlash .5s ease-out}
+@keyframes dockFlash{0%{box-shadow:0 0 0 3px var(--ink),0 0 0 9px #ffd23f}100%{box-shadow:0 0 0 3px var(--ink),inset 0 3px 0 #fff,0 5px 0 3px rgba(0,0,0,.2)}}
+.dock kbd{font:inherit;font-size:11px;padding:0 5px;border-radius:5px;background:rgba(59,42,30,.12);color:var(--muted)}
+.pb{position:relative}
+.nb{position:absolute;top:-7px;left:-5px;z-index:1;padding:1px 6px;border-radius:999px;background:#e0473a;color:#fff;font-size:10.5px;font-weight:900;box-shadow:0 0 0 2px var(--ink)}
+.opt .nb{position:static;margin-left:4px}
+.cb{position:absolute;top:-7px;right:-5px;z-index:1;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--rc);color:#fff;font-size:12px;
+  -webkit-text-stroke:2px var(--ink);paint-order:stroke fill;box-shadow:0 0 0 2px var(--ink)}
+.ocombo{color:#7a3a00!important;font-weight:900!important}
+.tagline.combo{color:#7a3a00}
+.combos{display:flex;flex-direction:column;gap:5px;margin:0 0 6px}
+.crow{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline;padding:5px 8px 6px;border-radius:10px;border-left:5px solid var(--rc);background:rgba(255,255,255,.6);font-size:12px;font-weight:700;line-height:1.35}
+.crow b{color:var(--ink);font-weight:900}.crow span{color:var(--muted);text-align:right}
+.crow em{grid-column:1 / -1;font-style:normal;color:var(--muted)}
+.crow.on{background:rgba(255,255,255,.9)}.crow.on em{color:#1f7a4a;font-weight:900}
+.side .devopts{order:10}
+.devopts > .settings,.devopts > .cfgbox{box-shadow:none;background:none;padding:10px 0 0;border-radius:0}
+@media (prefers-reduced-motion: reduce){.pop,.dock.flash{animation:none}}
 </style>
 
 <div class="wrap">
@@ -452,7 +478,7 @@ body.land .controls .primary{flex-basis:100%}
   </div>
 
   <p class="keys" data-i18n="快捷键：空格 开波 · F 切换速度 · 1–8 建造 · Q/W/E 升级 · X 回收 · Esc 取消">快捷键：空格 开波 · F 切换速度 · 1–8 建造 · Q/W/E 升级 · X 回收 · Esc 取消</p>
-  <div class="build">
+  <div class="build" id="buildBox">
     <div class="lab"><span data-i18n="本局构筑">本局构筑</span><span id="buildCount"></span></div>
     <div class="chips" id="buildChips"></div>
     <div class="fx" id="buildFx" hidden></div>
@@ -460,6 +486,8 @@ body.land .controls .primary{flex-basis:100%}
 
   <div class="dock" id="dock"></div>
 
+  <details class="devopts">
+  <summary data-i18n="原型设置：跑步加成模拟、跑道、配置表、美术导入">原型设置：跑步加成模拟、跑道、配置表、美术导入</summary>
   <div class="settings boost">
     <div class="boost-h"><strong data-i18n="跑步加成">跑步加成</strong><span class="bt" id="boostTotal"></span></div>
     <p class="cfghint" data-i18n="真实跑步会让你的装置更强。原型里用下面的开关模拟；正式版自动读取你在 STEPN 的跑步数据。">真实跑步会让你的装置更强。原型里用下面的开关模拟；正式版自动读取你在 STEPN 的跑步数据。</p>
@@ -485,6 +513,7 @@ body.land .controls .primary{flex-basis:100%}
     <p class="cfghint" data-i18n="图片文件名用资源编号命名（如 tower.dart.png、boss.yawn.png），会自动替换对应的占位图。编号和尺寸见配置表「美术资源」工作表。">图片文件名用资源编号命名（如 tower.dart.png、boss.yawn.png），会自动替换对应的占位图。编号和尺寸见配置表「美术资源」工作表。</p>
   </div>
 
+  </details>
   <details>
     <summary data-i18n="玩法说明">玩法说明</summary>
     <ul>
