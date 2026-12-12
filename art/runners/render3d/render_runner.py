@@ -22,7 +22,7 @@ import argparse, json, math, sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 ap = argparse.ArgumentParser()
@@ -44,6 +44,8 @@ ap.add_argument('--samples', type=int, default=64)
 ap.add_argument('--hide', default='', help='comma-separated; meshes whose name contains one of these are not rendered (a speech bubble, a prop)')
 ap.add_argument('--f0', type=float, default=None, help='first frame of the cycle, when the clip repeats itself inside its range')
 ap.add_argument('--f1', type=float, default=None, help='frame where the cycle starts over (not drawn): the cycle is f0 up to f1')
+ap.add_argument('--dirs', default='E', help='comma list of screen directions to render, one atlas row each: E, NE, N, SE, S '
+                '(the game mirrors them for W, NW, SW). Default E only (the classic side view)')
 args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else None)
 
 HEIGHT = 1.8
@@ -129,12 +131,26 @@ face = Vector((0, -1, 0))
 # ---------- 2. camera ----------
 cam_data = bpy.data.cameras.new('cam'); cam_data.type = 'ORTHO'
 cam = bpy.data.objects.new('cam', cam_data); scene.collection.objects.link(cam); scene.camera = cam
-yaw, pitch, D = math.radians(args.yaw), math.radians(args.pitch), 10
+pitch, D = math.radians(args.pitch), 10
 side = Vector((-1, 0, 0))                     # looking from -X: screen-right is -Y, the way the runner faces
-dirv = (side * math.cos(yaw) + face * math.sin(yaw)).normalized()
 target = Vector((0, 0, HEIGHT * 0.5))
-cam.location = target + dirv * D * math.cos(pitch) + Vector((0, 0, D * math.sin(pitch)))
-cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+# screen direction -> how far the runner is turned away from the viewer (degrees; 0 = pure side view facing right).
+# The side view keeps its classic --yaw turn toward the viewer; the turn fades out toward straight up / down.
+DIR_A = {'E': 0, 'NE': 45, 'N': 90, 'SE': -45, 'S': -90}
+DIRS = [d.strip().upper() for d in args.dirs.split(',') if d.strip()]
+if any(d not in DIR_A for d in DIRS): sys.exit('--dirs takes E, NE, N, SE, S')
+def turn(d): a = DIR_A[d]; return a - args.yaw * math.cos(math.radians(a)) ** 2
+def set_view(d):
+    # orbit the camera (and the lights with it, so the light keeps coming from the same side of the screen)
+    yaw = math.radians(-turn(d))
+    dirv = (side * math.cos(yaw) + face * math.sin(yaw)).normalized()
+    cam.location = target + dirv * D * math.cos(pitch) + Vector((0, 0, D * math.sin(pitch)))
+    cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    rz = yaw - math.radians(args.yaw)
+    for ob, v in LIGHTS: ob.rotation_euler = (Matrix.Rotation(rz, 3, 'Z') @ v * -1).to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.view_layer.update()
+    return math.sin(yaw) > 0.2   # the viewer sees the runner's chest (so the race bib shows)
+LIGHTS = []
 cam_data.ortho_scale = HEIGHT * 1.45
 scene.render.resolution_x = scene.render.resolution_y = args.size
 scene.render.film_transparent = True
@@ -150,10 +166,12 @@ scene.world.node_tree.nodes['Background'].inputs[1].default_value = 0.0
 sun_d = bpy.data.lights.new('sun', 'SUN'); sun_d.energy = args.sun; sun_d.angle = math.radians(2)
 sun = bpy.data.objects.new('sun', sun_d); scene.collection.objects.link(sun)
 sun.rotation_euler = (Vector((0.35, -0.55, 1.0)) * -1).to_track_quat('-Z', 'Y').to_euler()   # from front-left, above
+LIGHTS.append((sun, Vector((0.35, -0.55, 1.0))))
 if args.rim > 0:   # from behind the runner, opposite the camera, so it only lights the far edges
     rim_d = bpy.data.lights.new('rim', 'SUN'); rim_d.energy = args.rim; rim_d.angle = math.radians(2)
     rim = bpy.data.objects.new('rim', rim_d); scene.collection.objects.link(rim)
     rim.rotation_euler = (Vector((0.9, 0.35, 0.6)) * -1).to_track_quat('-Z', 'Y').to_euler()
+    LIGHTS.append((rim, Vector((0.9, 0.35, 0.6))))
 
 
 def base_color_source(mat, nt):
@@ -209,21 +227,27 @@ for m in meshes:
 # ---------- 4. render the cycle ----------
 chest_bone = next((b for b in arm.pose.bones if b.name.lower().endswith(('spine2', 'chest', 'upperchest'))), None) \
     or next((b for b in arm.pose.bones if 'spine' in b.name.lower()), None)
-frames, chest, tmp = [], [], out / f'.{args.kind}_frames'
+tmp = out / f'.{args.kind}_frames'
 tmp.mkdir(exist_ok=True)
 N = args.frames
-for i in range(N):
-    t = f0 + (f1 - f0) * i / N
-    place(t); scene.frame_set(int(t), subframe=t - int(t))
-    p = tmp / f'{i:02d}.png'; scene.render.filepath = str(p)
-    bpy.ops.render.render(write_still=True)
-    frames.append(p)
-    if chest_bone:
-        w = arm.matrix_world @ chest_bone.head
-        c = world_to_camera_view(scene, cam, w); chest.append([round(c.x * args.size, 1), round((1 - c.y) * args.size, 1)])
-    print(f'frame {i + 1}/{N}', flush=True)
+rows, dir_meta = [], []
+for d in DIRS:
+    bib = set_view(d); frames, chest = [], []
+    for i in range(N):
+        t = f0 + (f1 - f0) * i / N
+        place(t); scene.frame_set(int(t), subframe=t - int(t))
+        p = tmp / f'{d}_{i:02d}.png'; scene.render.filepath = str(p)
+        bpy.ops.render.render(write_still=True)
+        frames.append(p)
+        if chest_bone:
+            w = arm.matrix_world @ chest_bone.head
+            c = world_to_camera_view(scene, cam, w); chest.append([round(c.x * args.size, 1), round((1 - c.y) * args.size, 1)])
+        print(f'{d} frame {i + 1}/{N}', flush=True)
+    rows.append(frames)
+    # fwd: how far "forward" points across the screen, relative to the classic side view (moves the bib to the chest front)
+    dir_meta.append({'dir': d, 'a': DIR_A[d], 'bib': bib, 'fwd': round(math.cos(math.radians(turn(d))) / math.cos(math.radians(args.yaw)), 3), 'chest': chest})
 
-place(f0); feet = world_to_camera_view(scene, cam, Vector((0, 0, 0)))
+set_view(DIRS[0]); place(f0); feet = world_to_camera_view(scene, cam, Vector((0, 0, 0)))
 pivot = [round(feet.x * args.size, 1), round((1 - feet.y) * args.size, 1)]
 
 # ---------- 5. atlas ----------
@@ -235,18 +259,21 @@ def punch(im):   # bolder colour, like the painted runners; alpha untouched
     rgb.putalpha(a); return rgb
 
 
-ims = [punch(Image.open(p).convert('RGBA')) for p in frames]
-sheet = Image.new('RGBA', (args.size * N, args.size), (0, 0, 0, 0))
+sheet = Image.new('RGBA', (args.size * N, args.size * len(rows)), (0, 0, 0, 0))
 top = args.size
-for i, im in enumerate(ims):
-    sheet.paste(im, (i * args.size, 0))
-    bb = im.getbbox()
-    if bb: top = min(top, bb[1])
+for r, frames in enumerate(rows):
+    for i, p in enumerate(frames):
+        im = punch(Image.open(p).convert('RGBA'))
+        sheet.paste(im, (i * args.size, r * args.size))
+        bb = im.getbbox()
+        if bb and r == 0: top = min(top, bb[1])   # height from the first (side) row, so the game scale stays put
 sheet.save(out / f'{args.kind}.png', optimize=True)
-meta = {'kind': args.kind, 'cw': args.size, 'ch': args.size, 'frames': N, 'pivot': pivot, 'chest': chest,
+meta = {'kind': args.kind, 'cw': args.size, 'ch': args.size, 'frames': N, 'pivot': pivot, 'chest': dir_meta[0]['chest'],
         'hpx': round(pivot[1] - top, 1), 'source': src.name, 'action': act.name}
+if DIRS != ['E']: meta['dirs'] = dir_meta   # rows are these directions, top to bottom
 if drift.length > 0.02: meta['cycle'] = round(drift.length / HEIGHT, 3)   # ground covered per cycle, in body heights: the game steps frames by this so feet don't slide
 (out / f'{args.kind}.json').write_text(json.dumps(meta, indent=1))
-for p in frames: p.unlink()
+for frames in rows:
+    for p in frames: p.unlink()
 tmp.rmdir()
 print('wrote', out / f'{args.kind}.png', 'and .json; character height', meta['hpx'], 'px; feet at', pivot)

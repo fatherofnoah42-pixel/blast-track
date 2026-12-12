@@ -23,6 +23,21 @@ echo '["jogger"]' > art/runners3d/index.json
 
 可调参数：`--sun`（主光强度，默认 3.6；草帽、白衣服这类浅色贴图发白时调低）、`--emit`（平光强度，默认 0.8）、`--rim`（背光强度，默认 0 即不加；黑色角色用它勾出边）、`--yaw`（镜头转向正脸的角度，默认 28）、`--pitch`（俯视角，默认 14）、`--outline`（3D 黑描边粗细，默认 0 即不加）、`--frames`（帧数，默认 16）、`--size`（每帧像素，默认 256）、`--action`（动作名里包含的字，默认 run）。
 
+## 多方向（跑道不是左右方向时，人物朝向跟着跑道转）
+
+加 `--dirs E,NE,N,SE,S` 就从 5 个方向各渲染一行：右、右上（背影偏右）、正上（背影）、右下（正面偏右）、正下（正面）。游戏把右边三个方向镜像成左、左上、左下，所以一共 8 个方向。相机绕着人物转，灯光跟着相机一起转，所以每个方向光都从屏幕同一侧打过来；侧面那一行和以前一样（转向镜头 `--yaw` 度），越往正上、正下这个转角越小。JSON 里多一个 `dirs`：每个方向的角度、这一面看不看得到胸口（看到背影时不贴号码布）、号码布的前后偏移系数，以及这个方向每帧的胸口位置。
+
+之后的 `make_skins.py`、`shrink_atlas.py`、`soften_ink.py` 照常运行，多行图集也能处理（加肤色后的行顺序是：方向 1 的浅、中、深，方向 2 的浅、中、深……）。
+
+现在 7 个 3D 角色都是 5 个方向。重做全部角色的命令（FBX 放在 `fbx/` 里；Boss 的参数和下面各节一样）：
+```
+python art/runners/render3d/render_runner.py --in fbx/Running.fbx --kind jogger --dirs E,NE,N,SE,S --out art/runners3d
+python art/runners/render3d/render_runner.py --in fbx/Running_Jump.fbx --kind endurance --dirs E,NE,N,SE,S --out art/runners3d
+python3 art/runners/render3d/make_skins.py art/runners3d/jogger.png art/runners3d/endurance.png
+python3 art/runners/render3d/soften_ink.py art/runners3d/jogger.png art/runners3d/endurance.png
+```
+最后把每个图集另存一份 WebP（`Image.open('jogger.png').save('jogger.webp', quality=90, method=6)`），并在 JSON 里写 `"img": "jogger.webp"`：游戏只下载 WebP（比 PNG 小 60%～80%），PNG 留作重跑 `soften_ink.py` 的原图。手调过的 `cycle`、`bibFwd`、`bibDown` 重渲后要抄回新 JSON。
+
 ## 3. 描边：`soften_ink.py`
 
 游戏里跑者只有约 35–45 像素高，粗黑描边和它在身体内部留下的黑褶（手臂贴着躯干、两腿交叉处）会糊成一团，跑者一多就连成一片黑。所以渲染时不再加 3D 描边，最后一步由 `soften_ink.py` 在 2D 上补一圈细描边，颜色取它挨着的身体部位的深色（部落冲突、王国保卫战的做法），不用纯黑。

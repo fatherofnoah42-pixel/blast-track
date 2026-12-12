@@ -29,5 +29,6 @@ s[..., :3] = np.where(s[..., 3:] > 0, s[..., :3] * 255 / np.maximum(s[..., 3:], 
 Image.fromarray(np.clip(s, 0, 255).astype(np.uint8)).save(png, optimize=True)
 m.update(cw=C, ch=C, pivot=[round(v * k, 1) for v in m['pivot']], chest=[[round(v * k, 1) for v in c] for c in m['chest']],
          hpx=round(m['hpx'] * k, 1), skins=1)
+for d in m.get('dirs') or []: d['chest'] = [[round(v * k, 1) for v in c] for c in d['chest']]
 meta_p.write_text(json.dumps(m, indent=1))
 print(f'wrote {png} ({n} frames of {C} px), height {m["hpx"]} px')

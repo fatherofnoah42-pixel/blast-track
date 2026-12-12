@@ -2153,6 +2153,14 @@ function runFace(e){
   if (Math.abs(dx) > .45) e.head = dx > 0 ? 1 : -1;   // > ~27° off vertical: the hand-drawn track wobbles a little on its straights
   return (e.head || 1) * (e.revT > 0 ? -1 : 1);
 }
+// heading on screen in degrees (0 = right, 90 = up), eased so a corner turns the runner instead of snapping it round;
+// the 3D runners rendered from several directions pick their sprite row from it
+const trackAng = (e) => { const sg = segAt(e.d, e.r); return Math.atan2(sg.y1 - sg.y2, sg.x2 - sg.x1) * 180 / Math.PI + (e.revT > 0 ? 180 : 0); };
+function runAng(e, dt){
+  const t = trackAng(e); if (e.ang == null) return t;
+  const df = ((t - e.ang) % 360 + 540) % 360 - 180;
+  return e.ang + df * Math.min(1, dt * 14);
+}
 // bib variants (art/runners.webp columns): standard, light (dodges, less stamina), race (faster, more stamina, easier to slow / lure, towers pick it first)
 function rollBib(k, mini, special){
   if (mini || special || k === 'boss' || S.wave < G.bibWave) return 'standard';
@@ -2170,7 +2178,7 @@ function spawnEnemy(k, d, mini, hpOverride, route){
              stunT:0, iced:false, wetT:0, dizzyT:0, slipT:0, heatT:0, revT:0, aquaT:0, markT:0, stripT:0, vulnSlow:0, vulnFreeze:0,
              golden: !mini && k !== 'boss' && mod('golden') && Math.random() < G.goldenChance,
              shield: !mini && af.includes('shield') ? hp * G.shieldPct : 0};
-  e.head = headAt(d, r); e.face = e.head;
+  e.head = headAt(d, r); e.face = e.head; e.ang = trackAng(e);
   e.skin = Math.floor(Math.random() * RUNNER_SPRITE.skins);   // looks only
   e.bib = rollBib(k, mini, hpOverride != null);
   if (e.bib !== 'standard') { const m = e.bib === 'light' ? G.bibLightHp : G.bibRaceHp; e.hp *= m; e.max = e.hp; }
@@ -2506,7 +2514,7 @@ function update(dt){
       e.d = Math.max(0, e.d + (e.revT > 0 ? -step * .85 : step)); e.ph += step * .32;
     }
     [e.x, e.y] = at(e.d, e.r); e.left = routeLen(e.r) - e.d;
-    e.face = runFace(e);
+    e.face = runFace(e); e.ang = runAng(e, dt);
     if (af.includes('regen') && !e.noRegen && S.t - e.lastHit > G.regenDelay && e.hp < e.max) e.hp = Math.min(e.max, e.hp + e.max * G.regenPct * dt);
     if (e.burnT > 0) { e.burnT -= dt; e.hp -= e.burnDps * dt; if (e.hp <= 0) { kill(e); continue; } }
     if (e.d >= routeLen(e.r)) {
@@ -3383,7 +3391,7 @@ const BOSS3D_SC = {yawn: 1.5, king: 1.5, shiti: 1.5, lucas: 1.5, gilg: 1.5};
 const boss3D = id => BOSS3D_SC[id] && RUNNER3D[id] ? id : null;   // character height in field units at size 1, matching the painted runners
 if (location.protocol !== 'file:') fetch('art/runners3d/index.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).then(list => {
   for (const kind of list) fetch(`art/runners3d/${kind}.json`).then(r => r.json()).then(m => {
-    const img = new Image(); img.onload = () => { RUNNER3D[kind] = Object.assign(m, {img}); }; img.src = `art/runners3d/${kind}.png`;
+    const img = new Image(); img.onload = () => { RUNNER3D[kind] = Object.assign(m, {img}); }; img.src = `art/runners3d/${m.img || kind + '.png'}`;
   }).catch(() => {});
 }).catch(() => {});
 // The atlas is drawn at well under half size on most screens; a plain drawImage downscale that far shimmers and
@@ -3399,11 +3407,20 @@ function r3Scaled(R3, s){
   }
   return c[k];
 }
+// An atlas rendered from several directions ("dirs" in its JSON: E, NE, N, SE, S, one block of rows each) shows the
+// runner from the side it is running: pick the direction nearest the heading; W, NW and SW are E, NE and SE mirrored.
+function r3Dir(R3, ang, face){
+  if (!R3.dirs || ang == null) return {i:0, d:null, face};
+  let bi = 0, bf = 1, bd = 1e9;
+  R3.dirs.forEach((d, i) => { for (const m of [1, -1]) { const x = Math.abs((((ang - (m > 0 ? d.a : 180 - d.a)) % 360) + 540) % 360 - 180); if (x < bd - 1e-6) { bd = x; bi = i; bf = m; } } });
+  return {i:bi, d:R3.dirs[bi], face:bf};
+}
 function drawRunner3D(R3, k, skin, bib, x, y, sc, o){
   const R = RUNNER_SPRITE, G2 = RUNNER_RIG, size = (R.size[k] || 1) * sc, Hh = RUNNER3D_H * size;
   const u = Hh / R3.hpx, cyc = (R3.cycle || 1.1) * Hh, n = R3.frames;
   const f = o.phase == null ? (R3.stand || 0) : ((Math.floor(o.phase / .32 / cyc * n) % n) + n) % n;
-  const face = o.face === -1 ? -1 : 1, row = skin % (R3.skins || 1), sx = f * R3.cw, sy = row * R3.ch;
+  const dir = r3Dir(R3, o.ang, o.face === -1 ? -1 : 1), face = dir.face, sk = R3.skins || 1;
+  const row = dir.i * sk + skin % sk, sx = f * R3.cw, sy = row * R3.ch;
   const dx = -R3.pivot[0] * u, dy = -R3.pivot[1] * u, w = R3.cw * u, h = R3.ch * u;
   if (!o.noShadow) { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y, Hh * .3, Hh * .085, 0, 0, Math.PI*2); ctx.fill(); }
   if (!o.noRing) drawBibRing(bib, x, y, Hh * .34);
@@ -3415,9 +3432,9 @@ function drawRunner3D(R3, k, skin, bib, x, y, sc, o){
   blit();
   if (o.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= Math.min(1, o.flash) * .85;
     blit(); blit(); ctx.globalCompositeOperation = 'source-over'; }
-  const bi = G2.bibOrder.indexOf(R.kinds[k] + '.' + (bib || 'standard')), c = R3.chest && R3.chest[f];
-  if (bi >= 0 && c && runnerSheetOk()) {   // bib on this frame's chest point, nudged to the front of the torso; un-mirrored so it reads
-    ctx.translate((c[0] - R3.pivot[0]) * u + (R3.bibFwd ?? .07) * Hh, (c[1] - R3.pivot[1]) * u + (R3.bibDown ?? .03) * Hh); if (face < 0) ctx.scale(-1, 1);
+  const bi = G2.bibOrder.indexOf(R.kinds[k] + '.' + (bib || 'standard')), c = dir.d ? dir.d.bib && dir.d.chest[f] : R3.chest && R3.chest[f];
+  if (bi >= 0 && c && runnerSheetOk()) {   // bib on this frame's chest point, nudged to the front of the torso; un-mirrored so it reads; none when seen from behind
+    ctx.translate((c[0] - R3.pivot[0]) * u + (R3.bibFwd ?? .07) * Hh * (dir.d ? dir.d.fwd : 1), (c[1] - R3.pivot[1]) * u + (R3.bibDown ?? .03) * Hh); if (face < 0) ctx.scale(-1, 1);
     const bu = R.px * size * (R3.bibScale || 1);
     ctx.drawImage(runnerSheet, bi * G2.bw, G2.bibY, G2.bw, G2.bh, -G2.bw * bu / 2, -G2.bh * bu / 2, G2.bw * bu, G2.bh * bu);
   }
@@ -3541,12 +3558,12 @@ function drawEnemies(){
     const lift = e.k === 'hop' ? Math.abs(Math.sin(e.ph * .5)) * 3 + (e.hopT > 0 ? Math.sin(e.hopT / .45 * Math.PI) * 12 : 0) : 0;
     if (drawArt(akey, e.x, e.y + 11*u, {face:e.face, t:S.t + e.ph})) ctx.globalAlpha = 1;
     else if (spriteOf(e) && drawRunnerSprite(e.mini ? 'norm' : e.k, e.skin || 0, e.bib, e.x, e.y + 11*u, spriteSc(e),
-               {face:e.face, lift, phase: e.stunT > 0 || e.lureT > 0 ? null : e.ph, flash: e.hit > 0 ? e.hit / .08 : 0, sq: e.sq > 0 ? e.sq / .22 : 0})) {
+               {face:e.face, ang:e.ang, lift, phase: e.stunT > 0 || e.lureT > 0 ? null : e.ph, flash: e.hit > 0 ? e.hit / .08 : 0, sq: e.sq > 0 ? e.sq / .22 : 0})) {
       if (e.golden) { const bx = e.x - e.face * 7*u, by = e.y - 6*u - lift; ctx.fillStyle = '#ffcf3a'; ctx.strokeStyle = INK; ctx.lineWidth = .6*u; ctx.fillRect(bx - 2.6*u, by - 2.6*u, 5.2*u, 5.2*u); ctx.strokeRect(bx - 2.6*u, by - 2.6*u, 5.2*u, 5.2*u); ctx.fillStyle = '#5a3b00'; ctx.font = `900 ${4.2*u}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('?', bx, by + 1.6*u); }
       if (e.k === 'arm' && !e.mini) { const bx = e.x - e.face * 6*u, by = e.y - 9*u; ctx.fillStyle = e.stripT > 0 ? 'rgba(255,107,107,.95)' : '#cfe2ff'; ctx.strokeStyle = INK; ctx.lineWidth = .5*u; ctx.beginPath(); ctx.moveTo(bx - 2*u, by - 2.4*u); ctx.lineTo(bx + 2*u, by - 2.4*u); ctx.lineTo(bx + 2*u, by + .4*u); ctx.lineTo(bx, by + 2.4*u); ctx.lineTo(bx - 2*u, by + .4*u); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     }
     else if (b3 && drawRunner3D(RUNNER3D[b3], b3, 0, null, e.x, e.y + 14, BOSS3D_SC[b3],
-               {face:e.face, phase: e.stunT > 0 || e.lureT > 0 ? null : e.ph, flash: e.hit > 0 ? e.hit / .08 : 0, sq: e.sq > 0 ? e.sq / .22 : 0})) {}
+               {face:e.face, ang:e.ang, phase: e.stunT > 0 || e.lureT > 0 ? null : e.ph, flash: e.hit > 0 ? e.hit / .08 : 0, sq: e.sq > 0 ? e.sq / .22 : 0})) {}
     else if (e.look.cat) drawCat(e.x, e.y + 2, u * .62, e.face, e.ph, {hit: e.hit > 0, ice: iced});
     else if (e.look.glitch && !RM) { ctx.save(); ctx.globalAlpha = .35; drawRunner(e.x - 3 + Math.sin(S.t * 30) * 2, e.y, u, {...e.look, shirt:'#ff3b6b'}, e.face, e.ph, {noShadow:true}); drawRunner(e.x + 3, e.y, u, {...e.look, shirt:'#00e0ff'}, e.face, e.ph, {noShadow:true}); ctx.restore();
       drawRunner(e.x, e.y, u, e.look, e.face, e.ph, {hit: e.hit > 0, ice: iced, medal:true}); inkText(e.overflowed ? '184,467,440,737' : 'OVERFLOW', e.x, e.y - 14 * u - 22, 11, '#00ff9c', {drop:false}); }
