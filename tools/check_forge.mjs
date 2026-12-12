@@ -14,7 +14,7 @@ const api=new Function('LAND',`
  ${part('const imgScale =','const imgBlocked')}
  ${part('const CELL = 20;', 'function findFit(')}
  ${part('function buildSpots(', 'function drawPads(')}
- return {FORGE_MAPS,registerForgeMaps,forgeInfo,checkForge,forgeRoutes,forgeGrid,im:IMG_MAPS.test,buildSpots,imgToField,fieldToImg};
+ return {FORGE_MAPS,registerForgeMaps,gridBase,gridSolid,mapGrid,fitAt,forgeInfo,checkForge,forgeRoutes,forgeGrid,im:IMG_MAPS.test,buildSpots,imgToField,fieldToImg};
 `);
 for(const land of [true,false]){
  const a=api(land);
@@ -46,7 +46,29 @@ for(const land of [true,false]){
     }
     assert.deepEqual(a.forgeInfo(id,{...map,seed:map.seed+1}).grid,a.forgeGrid(map.game.mask,land));
   }
+  const base=a.gridBase(id,map), solid=a.gridSolid(map);
+  const edit=(p,c)=>'.'.repeat(p)+c+'.'.repeat(509-p);
+  assert.throws(()=>a.checkForge(id,{...map,gridEdits:'+'}));
+  let found=false;
+  for(let y=0;y<16&&!found;y++)for(let x=0;x<29&&!found;x++){
+    const k=y*30+x,blocked=[k,k+1,k+30,k+31].filter(j=>base[j]);
+    if(blocked.length!==1||solid(blocked[0]))continue;
+    const p=blocked[0],gx=land?x:15-y,gy=land?y:x;
+    for(const [c,can] of [['.',false],['+',true],['x',false],['.',false]]){
+      const m=a.checkForge(id,{...map,gridEdits:edit(p,c)});
+      a.im.grid=a.forgeInfo(id,m).grid;
+      assert.equal(a.fitAt(gx,gy,2),can);
+    }
+    found=true;
+  }
+  assert.ok(found,id+' no near miss');
+  const locked=base.findIndex((v,j)=>v&&solid(j));
+  assert.ok(locked>=0);
+  const rotated=j=>land?j:(j%30)*17+16-Math.floor(j/30);
+  assert.ok(a.mapGrid(id,{...map,gridEdits:edit(locked,'+')},land)[rotated(locked)]);
+  const free=base.indexOf(0);
+  assert.ok(a.mapGrid(id,{...map,gridEdits:edit(free,'x')},land)[rotated(free)]);
   if(i===1)assert.throws(()=>a.checkForge('c1l2',map));
  }
 }
-console.log('PASS: six packages, both orientations, route topology, tower footprints and coordinate mapping');
+console.log('PASS: six packages, both orientations, route topology, tower footprints, per-cell overrides and coordinate mapping');
