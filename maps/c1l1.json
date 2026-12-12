@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "theme": "forest",
+  "name": "1-1 白皮书",
+  "width": 1500,
+  "height": 850,
+  "seed": 42,
+  "nodes": [
+    {
+      "id": "S1",
+      "label": "S1",
+      "role": "spawn",
+      "x": 47.5,
+      "y": 125
+    },
+    {
+      "id": "T1",
+      "label": "T1",
+      "role": "goal",
+      "x": 1452.5,
+      "y": 725
+    }
+  ],
+  "roads": [
+    {
+      "id": "A",
+      "from": "S1",
+      "to": "T1",
+      "points": [
+        {
+          "x": 987.5,
+          "y": 125
+        },
+        {
+          "x": 1200,
+          "y": 337.5
+        },
+        {
+          "x": 1200,
+          "y": 425
+        },
+        {
+          "x": 300,
+          "y": 425
+        },
+        {
+          "x": 300,
+          "y": 537.5
+        },
+        {
+          "x": 487.5,
+          "y": 725
+        }
+      ],
+      "width": 70,
+      "weight": 1
+    }
+  ],
+  "terrains": [],
+  "objects": [
+    {
+      "id": "paper0",
+      "type": "landmark",
+      "x": 600,
+      "y": 275,
+      "scale": 1,
+      "rotation": 0,
+      "blocksSight": false,
+      "blocksBuild": true,
+      "kind": "paper",
+      "w": 300,
+      "h": 150
+    },
+    {
+      "id": "paper1",
+      "type": "landmark",
+      "x": 850,
+      "y": 575,
+      "scale": 1,
+      "rotation": 0,
+      "blocksSight": false,
+      "blocksBuild": true,
+      "kind": "paper",
+      "w": 300,
+      "h": 150
+    },
+    {
+      "id": "mail2",
+      "type": "landmark",
+      "x": 1350,
+      "y": 175,
+      "scale": 1,
+      "rotation": 0,
+      "blocksSight": false,
+      "blocksBuild": true,
+      "kind": "mail",
+      "w": 200,
+      "h": 250
+    }
+  ],
+  "towers": [],
+  "zones": [],
+  "wave": {
+    "count": 24,
+    "interval": 0.65,
+    "speed": 155,
+    "type": "mixed",
+    "spawn": "all",
+    "seed": 42,
+    "towers": true,
+    "budget": 250,
+    "plan": 1
+  },
+  "level": 1
+}

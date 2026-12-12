@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "theme": "winter",
+  "name": "1-2 创世区块",
+  "width": 1500,
+  "height": 850,
+  "seed": 42,
+  "nodes": [
+    {
+      "id": "S1",
+      "label": "S1",
+      "role": "spawn",
+      "x": 47.5,
+      "y": 175
+    },
+    {
+      "id": "T1",
+      "label": "T1",
+      "role": "goal",
+      "x": 1452.5,
+      "y": 175
+    },
+    {
+      "id": "S2",
+      "label": "S2",
+      "role": "spawn",
+      "x": 47.5,
+      "y": 675
+    },
+    {
+      "id": "T2",
+      "label": "T2",
+      "role": "goal",
+      "x": 1452.5,
+      "y": 675
+    }
+  ],
+  "roads": [
+    {
+      "id": "A",
+      "from": "S1",
+      "to": "T1",
+      "points": [
+        {
+          "x": 175,
+          "y": 175
+        },
+        {
+          "x": 175,
+          "y": 337.5
+        },
+        {
+          "x": 412.5,
+          "y": 337.5
+        },
+        {
+          "x": 412.5,
+          "y": 125
+        },
+        {
+          "x": 600,
+          "y": 125
+        },
+        {
+          "x": 600,
+          "y": 287.5
+        },
+        {
+          "x": 900,
+          "y": 287.5
+        },
+        {
+          "x": 900,
+          "y": 125
+        },
+        {
+          "x": 1087.5,
+          "y": 125
+        },
+        {
+          "x": 1087.5,
+          "y": 337.5
+        },
+        {
+          "x": 1325,
+          "y": 337.5
+        },
+        {
+          "x": 1325,
+          "y": 175
+        }
+      ],
+      "width": 70,
+      "weight": 1
+    },
+    {
+      "id": "B",
+      "from": "S2",
+      "to": "T2",
+      "points": [
+        {
+          "x": 175,
+          "y": 675
+        },
+        {
+          "x": 175,
+          "y": 512.5
+        },
+        {
+          "x": 412.5,
+          "y": 512.5
+        },
+        {
+          "x": 412.5,
+          "y": 725
+        },
+        {
+          "x": 600,
+          "y": 725
+        },
+        {
+          "x": 600,
+          "y": 562.5
+        },
+        {
+          "x": 900,
+          "y": 562.5
+        },
+        {
+          "x": 900,
+          "y": 725
+        },
+        {
+          "x": 1087.5,
+          "y": 725
+        },
+        {
+          "x": 1087.5,
+          "y": 512.5
+        },
+        {
+          "x": 1325,
+          "y": 512.5
+        },
+        {
+          "x": 1325,
+          "y": 675
+        }
+      ],
+      "width": 70,
+      "weight": 1
+    }
+  ],
+  "terrains": [],
+  "objects": [
+    {
+      "id": "block0",
+      "type": "landmark",
+      "x": 750,
+      "y": 425,
+      "scale": 1,
+      "rotation": 0,
+      "blocksSight": false,
+      "blocksBuild": true,
+      "kind": "block",
+      "w": 200,
+      "h": 150
+    },
+    {
+      "id": "mine1",
+      "type": "landmark",
+      "x": 100,
+      "y": 50,
+      "scale": 1,
+      "rotation": 0,
+      "blocksSight": false,
+      "blocksBuild": true,
+      "kind": "mine",
+      "w": 200,
+      "h": 100
+    },
+    {
+      "id": "mine2",
+      "type": "landmark",
+      "x": 1400,
+      "y": 800,
+      "scale": 1,
+      "rotation": 0,
+      "blocksSight": false,
+      "blocksBuild": true,
+      "kind": "mine",
+      "w": 200,
+      "h": 100
+    },
+    {
+      "id": "rig3",
+      "type": "landmark",
+      "x": 300,
+      "y": 100,
+      "scale": 1,
+      "rotation": 0,
+      "blocksSight": false,
+      "blocksBuild": true,
+      "kind": "rig",
+      "w": 100,
+      "h": 200
+    },
+    {
+      "id": "rig4",
+      "type": "landmark",
+      "x": 1200,
+      "y": 750,
+      "scale": 1,
+      "rotation": 0,
+      "blocksSight": false,
+      "blocksBuild": true,
+      "kind": "rig",
+      "w": 100,
+      "h": 200
+    }
+  ],
+  "towers": [],
+  "zones": [],
+  "wave": {
+    "count": 24,
+    "interval": 0.65,
+    "speed": 155,
+    "type": "mixed",
+    "spawn": "all",
+    "seed": 42,
+    "towers": true,
+    "budget": 320,
+    "plan": 1
+  },
+  "level": 2
+}
