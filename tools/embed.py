@@ -23,9 +23,19 @@ for f in sorted(glob.glob(os.path.join(MD, '*.json'))):
     for ext, mime in (('jpg', 'jpeg'), ('jpeg', 'jpeg'), ('png', 'png'), ('webp', 'webp')):
         im = os.path.join(MD, mid + '.' + ext)
         if os.path.exists(im): bg[mid] = f'data:image/{mime};base64,' + base64.b64encode(open(im, 'rb').read()).decode(); break
+# scenery masks made by tools/map_blocks.py: ../maps/<id>.blocks.png, 1 px per 10 map px, black = no building
+blocks = {}
+try:
+    from PIL import Image
+    for f in sorted(glob.glob(os.path.join(MD, '*.blocks.png'))):
+        im = Image.open(f).convert('1')
+        blocks[os.path.basename(f)[:-len('.blocks.png')]] = {'w': im.width, 'h': im.height, 'cell': 10, 'bits': base64.b64encode(im.tobytes()).decode()}
+except ImportError:
+    print('Pillow not installed: scenery masks (maps/*.blocks.png) left out')
+s = re.sub(r'const MAP_BLOCKS = .*?;\n', lambda m: 'const MAP_BLOCKS = ' + json.dumps(blocks) + ';\n', s, count=1, flags=re.S)
 s = re.sub(r'const FORGE_MAPS = .*?;\n', lambda m: 'const FORGE_MAPS = ' + json.dumps(fm, ensure_ascii=False, separators=(',', ':')) + ';\n', s, count=1, flags=re.S)
 s = re.sub(r'const FORGE_BG = .*?;\n', lambda m: 'const FORGE_BG = ' + json.dumps(bg) + ';\n', s, count=1, flags=re.S)
-print('editor maps:', ', '.join(f"{k}{' + bg' if k in bg else ''}" for k in fm) or 'none')
+print('editor maps:', ', '.join(f"{k}{' + bg' if k in bg else ''}" for k in fm) or 'none', '| scenery masks:', ', '.join(blocks) or 'none')
 open('script.js', 'w').write(s)
 # coverage check: every tr()/tf() literal must have en+fr
 keys = set(re.findall(r"\btr\('([^']+)'\)", s)) | set(re.findall(r"\btf\('([^']+)'", s))
