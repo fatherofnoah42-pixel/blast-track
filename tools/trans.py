@@ -697,7 +697,7 @@ T.update({
 '这关还没打出组合。试试：{a} + {b} → {c}': ('No combos this level yet. Try {a} + {b} → {c}', 'Aucun combo dans ce niveau. Essaie {a} + {b} → {c}'),
 '先升到「{x}」': ('Upgrade to “{x}” first', 'Améliore d’abord jusqu’à « {x} »'),
 '已和{x}连上': ('Linked with {x}', 'Relié à {x}'),
-'原型设置：跑步加成模拟、跑道、配置表、美术导入': ('Prototype settings: running boost simulator, track, config sheet, art import', 'Réglages du prototype : simulation du bonus de course, piste, tableur de config, import d’images'),
+'原型设置：跑步加成模拟、配置表、美术导入': ('Prototype settings: running boost simulator, config sheet, art import', 'Réglages du prototype : simulation du bonus de course, tableur de config, import d’images'),
 '能组合': ('Can combo', 'Combo possible'),
 '在射程重叠处放{x}': ('Place a {x} where the circles overlap', 'Pose un {x} là où les cercles se chevauchent'),
 '开始第一关': ('Play level 1', 'Jouer le niveau 1'),
