@@ -20,10 +20,15 @@ fm, bg = {}, {}
 for f in sorted(glob.glob(os.path.join(MD, '*.json'))):
     mid = os.path.splitext(os.path.basename(f))[0]
     fm[mid] = json.load(open(f, encoding='utf-8'))
+    # The online game reads the whole package on entering a level. Bundle
+    # geometry + grid as an offline fallback, without duplicating large images.
+    if 'game' in fm[mid]:
+        fm[mid]['game'].pop('image', None)
+        continue
     for ext, mime in (('jpg', 'jpeg'), ('jpeg', 'jpeg'), ('png', 'png'), ('webp', 'webp')):
         im = os.path.join(MD, mid + '.' + ext)
         if os.path.exists(im): bg[mid] = f'data:image/{mime};base64,' + base64.b64encode(open(im, 'rb').read()).decode(); break
-s = re.sub(r'const FORGE_MAPS = .*?;\n', lambda m: 'const FORGE_MAPS = ' + json.dumps(fm, ensure_ascii=False, separators=(',', ':')) + ';\n', s, count=1, flags=re.S)
+s = re.sub(r'const FORGE_MAPS = .*?;\n', lambda m: 'const FORGE_MAPS = ' + json.dumps(fm, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c') + ';\n', s, count=1, flags=re.S)
 s = re.sub(r'const FORGE_BG = .*?;\n', lambda m: 'const FORGE_BG = ' + json.dumps(bg) + ';\n', s, count=1, flags=re.S)
 print('editor maps:', ', '.join(f"{k}{' + bg' if k in bg else ''}" for k in fm) or 'none')
 open('script.js', 'w').write(s)
