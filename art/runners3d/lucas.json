@@ -1,1 +1,54 @@
-{"kind":"lucas","cw":200,"ch":200,"frames":16,"pivot":[100.0,167.0],"chest":[],"hpx":136.5,"source":"0b1af8f7-Lucas_WhatsUp.fbx (motorcycle rider, wheels turn 180 deg per 28-frame loop)","action":"Lucas Rig|Lucas Rig|Ride_WhatsUp","skins":1,"cycle":0.66}
+{
+ "kind": "lucas",
+ "cw": 200,
+ "ch": 200,
+ "frames": 16,
+ "pivot": [
+  100.0,
+  167.0
+ ],
+ "chest": [],
+ "hpx": 136.5,
+ "source": "0b1af8f7-Lucas_WhatsUp.fbx (motorcycle rider, wheels turn 180 deg per 28-frame loop)",
+ "action": "Lucas Rig|Lucas Rig|Ride_WhatsUp",
+ "dirs": [
+  {
+   "dir": "E",
+   "a": 0,
+   "bib": true,
+   "fwd": 1.0,
+   "chest": []
+  },
+  {
+   "dir": "NE",
+   "a": 45,
+   "bib": false,
+   "fwd": 0.971,
+   "chest": []
+  },
+  {
+   "dir": "N",
+   "a": 90,
+   "bib": false,
+   "fwd": 0.0,
+   "chest": []
+  },
+  {
+   "dir": "SE",
+   "a": -45,
+   "bib": true,
+   "fwd": 0.583,
+   "chest": []
+  },
+  {
+   "dir": "S",
+   "a": -90,
+   "bib": true,
+   "fwd": 0.0,
+   "chest": []
+  }
+ ],
+ "skins": 1,
+ "cycle": 0.66,
+ "img": "lucas.webp"
+}
