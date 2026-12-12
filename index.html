@@ -784,6 +784,7 @@ function checkForge(id, fm){
       !game.mask.every(row => /^[01]{30}$/.test(row)) || !Array.isArray(game.tracks) ||
       game.tracks.length !== fm.roads.length || !/^data:image\/(jpeg|webp|png);base64,/.test(game.image)))
     throw Error('Invalid Map Forge package: '+id);
+  if(fm.gridEdits!=null && (typeof fm.gridEdits!=='string'||!/^[.+x]{510}$/.test(fm.gridEdits)))throw Error('Invalid grid edits');
   const nodes = new Map(fm.nodes.map(n => [n.id,n]));
   if(nodes.size!==fm.nodes.length||new Set(fm.roads.map(r=>r.id)).size!==fm.roads.length)throw Error('Duplicate IDs');
   for (const [i,r] of fm.roads.entries()){
@@ -823,6 +824,7 @@ function receiveDraft(id,signal){
   });
 }
 const liveMaps=new Set();
+let gridEditing=false,previewGrid=null;
 let loadTicket=0;
 async function loadForge(id){
   const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),8000);
@@ -859,6 +861,14 @@ async function enterForge(id,opt){
     if(img)imgCache[id]=img;else delete imgCache[id];
     MAPS[id]={id,name:im.name.zh,desc:im.desc.zh,spd:1,hp:1,routes:[],pads:[],img:true};
     liveMaps.add(id);
+    if(rehearsal && id===previewLevel && img){
+      previewGrid=()=>gridEditor(id,fm,img,next=>{
+        FORGE_MAPS[id]=next;IMG_MAPS[id]=forgeInfo(id,next);
+        newGame(id,{quick:true,loaded:true});
+      });
+      document.getElementById('gridBadge').disabled=false;
+      if(new URLSearchParams(location.search).get('grid')==='1')queueMicrotask(previewGrid);
+    }
   }catch(err){
     console.warn('Using bundled map for '+id,err);
     if(draftMode){
@@ -929,6 +939,36 @@ function layoutKey(fm){
   const {level,width,height,theme,seed,nodes,roads,objects,terrains}=fm;
   return JSON.stringify([level,width,height,theme,seed,nodes,roads,objects,terrains]);
 }
+// Manual edits use landscape indices even in portrait. An explicit opening
+// wins over art, never over the running surface, water or another tower.
+function gridSolid(fm){
+  const water=forgeBlocks({...fm,objects:[]});
+  return i=>{
+    const x=i%30*50+25, y=Math.floor(i/30)*50+25;
+    return water(x,y)||fm.game.tracks.some((pts,j)=>lineDist(x,y,pts)<(fm.roads[j].width||70)/2+1)
+      || fm.nodes.some(n=>n.role!=='junction'&&Math.hypot(x-n.x,y-n.y)<32);
+  };
+}
+function gridBase(id,fm){
+  const deco=paintedLayouts[id]===layoutKey(fm) ? decodeBlocks(MAP_BLOCKS[id]) : null;
+  const grid=forgeGrid(fm.game.mask,true,deco);
+  const props=forgeBlocks({...fm,terrains:[],objects:fm.objects.filter(o=>
+    o.type==='landmark'||['house','tree','pine','rock','mountain','bench','flowerbed'].includes(o.type)
+  ).map(o=>({...o,blocksBuild:true}))});
+  for(let i=0;i<510;i++)if(!grid[i]&&props(i%30*50+25,Math.floor(i/30)*50+25))grid[i]=2;
+  return grid;
+}
+function gridApply(base,edits,solid,land){
+  const out=new Uint8Array(510);
+  for(let i=0;i<510;i++){
+    const edit=edits?.[i];
+    out[land?i:(i%30)*17+16-Math.floor(i/30)]=edit==='x'?2:edit==='+'&&!solid(i)?0:base[i];
+  }
+  return out;
+}
+function mapGrid(id,fm,land){
+  return gridApply(gridBase(id,fm),fm.gridEdits,gridSolid(fm),land);
+}
 function registerForgeMaps(){ for (const [id, fm] of Object.entries(FORGE_MAPS)) {
   if (IMG_MAPS[id]) continue;
   if(MAP_BLOCKS[id])paintedLayouts[id]=layoutKey(fm);
@@ -941,7 +981,7 @@ function forgeInfo(id,fm){
   const lv = CH1.find(l => l.id === id), sp = fm.nodes.filter(n => n.role === 'spawn').length, gl = fm.nodes.filter(n => n.role === 'goal').length;
   return {name: lv ? lv.name : {zh:fm.name, en:fm.name, fr:fm.name}, desc:{zh:`地图工坊：${sp} 个入口，${gl} 个终点。`, en:`Map Forge: ${sp} start${sp > 1 ? 's' : ''}, ${gl} finish${gl > 1 ? 'es' : ''}.`, fr:`Atelier de cartes : ${sp} départ${sp > 1 ? 's' : ''}, ${gl} arrivée${gl > 1 ? 's' : ''}.`},
     src:() => fm.game?.image || (FORGE_MAPS[id]===fm && FORGE_BG[id]) || paintForge(fm), w:fm.width, h:fm.height,
-    grid:fm.game?.mask ? forgeGrid(fm.game.mask,LAND,paintedLayouts[id]===layoutKey(fm) ? decodeBlocks(MAP_BLOCKS[id]) : null) : null,
+    grid:fm.game?.mask ? mapGrid(id,fm,LAND) : null,
     routes:rs.map(r => r.pts), weights:rs.map(r => r.w), blocked:[], block:forgeBlocks(fm)};
 }
 // the stand-in background for an editor map that has no painted image yet
@@ -4586,6 +4626,7 @@ function fpsTick(now, parts){
 // ---------- loop ----------
 let last = performance.now();
 function loop(now){
+  if(gridEditing){last=now;requestAnimationFrame(loop);return}
   if (window.__simHold) { last = now; requestAnimationFrame(loop); return; }   // test bots drive the simulation themselves (__bd.simStep)
   const real = Math.min(.05, (now - last) / 1000); last = now;
   let dt = real * S.speed;
@@ -4615,11 +4656,180 @@ function loop(now){
   if (!ok) applyConfig(DEFAULT_CFG);
   showCfgStatus(ok ? tf('正在使用：{x}', {x:CFG_NAME}) : tr('正在使用：默认配置'));
 }
+// Available in Map Forge draft previews and direct chapter previews only.
+function gridEditor(id,fm,image,apply){
+  const host=document.createElement('dialog');
+  host.style.cssText='position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#101b21;border:none;padding:0;margin:0;color:white;overflow:auto;z-index:99999';
+  document.body.appendChild(host);
+  const root=document.createElement('div');
+  host.appendChild(root);
+  const ui=root.attachShadow({mode:'open'}), $=s=>ui.querySelector(s);
+  ui.innerHTML=`<style>
+  *{box-sizing:border-box}section{max-width:1600px;margin:auto;padding:16px 24px;color:#e9f2ef;font:14px/1.4 system-ui,sans-serif}
+  header,nav,footer,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header{padding-bottom:14px}header b{font-size:20px;letter-spacing:.5px}
+  .spacer{flex:1}small,#stat{color:#a6bfbe;font-size:13px}button{font:inherit;color:inherit;cursor:pointer;background:#20323a;border:1px solid #385059;padding:9px 14px;border-radius:9px;font-weight:600}button:hover{border-color:#9dded6}button:disabled{opacity:.35;cursor:default}
+  button[aria-pressed=true],#play{color:#092f29;background:#63e4b8;border-color:#63e4b8}button[data-mode=x][aria-pressed=true]{background:#ff9a8d;border-color:#ff9a8d;color:#451718}
+  button:focus-visible,canvas:focus-visible{outline:3px solid #ffce67}nav{padding:10px;border:1px solid #30424c;border-radius:13px;background:#17272f}
+  .board{margin:14px auto 10px;width:min(100%, max(660px,calc((100dvh - 254px)*1.7647)));overflow:auto;border-radius:10px;background:#21343b;position:relative}
+  canvas{display:block;width:100%;min-width:0;aspect-ratio:30/17;cursor:crosshair;touch-action:none;user-select:none}
+  footer{gap:14px;margin:10px 0}i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #ffffff55}
+  #hint{color:#ffdc89}#level{color:#95b8b8}.row{padding-top:5px}
+  @media(max-width:830px){section{padding:10px}button{padding:8px 10px}header b{font-size:17px}.spacer{display:none}.board{width:100%}nav,footer{gap:6px}footer{font-size:12px}}
+  </style>
+  <section><header><b>塔位微调</b><span id="level"></span><span class="spacer"></span><small id="state"></small><button id="close">返回</button><button id="export">下载关卡包</button><button id="play">应用并重新试玩</button></header>
+  <nav aria-label="塔位工具"><button data-mode="+" aria-pressed="true">＋ 开放</button><button data-mode="x">× 禁建</button><button data-mode=".">恢复自动</button>
+  <button data-mode="?">试放</button><span class="spacer"></span><button data-size="2" aria-pressed="true">2 × 2</button><button data-size="3">3 × 3</button>
+  <button id="zoom">放大</button><button id="near" aria-pressed="true">差一格</button><button id="undo">撤销</button><button id="redo">重做</button><button id="clear">全部自动</button></nav>
+  <div class="board"><canvas width="1500" height="850" tabindex="0" aria-label="建造网格，可用方向键移动，空格键编辑"></canvas></div>
+  <footer><span><i style="background:#cfffee"></i>可建</span><span><i style="background:#163343"></i>自动禁建</span><span><i style="background:#ffd269"></i>差一格</span><span><i style="background:#29d8a0"></i>手动开放 ＋</span><span><i style="background:#fb7267"></i>手动禁建 ×</span><span class="spacer"></span><strong id="stat"></strong></footer>
+  <div class="row"><span id="hint" role="status"></span><span class="spacer"></span><small>点击或拖动涂格 · 右键恢复 · 跑道和水面不能开放</small></div>
+  </section>`;
+  const canvas=$('canvas'),g=canvas.getContext('2d');
+  const base=gridBase(id,fm), solid=gridSolid(fm);
+  const fixed=base.map((b,i)=>solid(i)?1:0);
+  const blank='.'.repeat(510),start=fm.gridEdits||blank;
+  const undo=[],redo=[];
+  let edits=start,mode='+',size=2,near=true,hover=-1,drag=null,grid,spots,missing;
+  const hash=Array.from(layoutKey(fm)+fm.game.mask.join('')+start).reduce((a,c)=>Math.imul(a^c.charCodeAt(0),16777619),2166136261);
+  const key='bt-grid-v1:'+id+':'+hash;
+  $('#level').textContent=fm.name+' · 30 × 17';
+  try{const saved=localStorage.getItem(key);if(saved&&/^[.+x]{510}$/.test(saved)&&saved!==start){edits=saved;undo.push(start);$('#state').textContent='已恢复本机微调'}}catch{}
+  function save(){
+    try{if(edits===start)localStorage.removeItem(key);else localStorage.setItem(key,edits);
+      $('#state').textContent=edits===start?'与当前关卡一致':'已存本机 · 未发布'}
+    catch{$('#state').textContent='请下载关卡包保存'}
+  }
+  function options(){
+    ui.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+    ui.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.size===size));
+    $('#near').setAttribute('aria-pressed',near);
+  }
+  function compute(){
+    grid=gridApply(base,edits,i=>fixed[i],true);
+    missing=new Set();spots=0;
+    let small=0;
+    for(let n=2;n<=size;n++)for(let y=0;y<=17-n;y++)for(let x=0;x<=30-n;x++){
+      let blocked=0,last;
+      for(let dy=0;dy<n;dy++)for(let dx=0;dx<n;dx++){
+        const i=(y+dy)*30+x+dx;if(grid[i]){blocked++;last=i}
+      }
+      if(n===2&&!blocked)small++;
+      if(n!==size)continue;
+      if(!blocked)spots++;
+      else if(blocked===1&&!fixed[last])missing.add(last);
+    }
+    $('#export').disabled=$('#play').disabled=!small;
+    $('#undo').disabled=!undo.length;$('#redo').disabled=!redo.length;
+    $('#clear').disabled=edits===blank;
+    $('#stat').textContent=small?size+' × '+size+' 可选位置 '+spots+'　·　已改 '+edits.replaceAll('.','').length+' 格':'至少保留一个 2 × 2 塔位';
+    draw();
+  }
+  function draw(){
+    g.drawImage(image,0,0,1500,850);
+    g.textAlign='center';g.textBaseline='middle';g.font='bold 29px system-ui';
+    for(let i=0;i<510;i++){
+      const x=i%30*50,y=Math.floor(i/30)*50,c=edits[i];
+      const color=c==='x'?'#e44644':c==='+'&&!grid[i]?'#06c78b':grid[i]?'#091d2b':'#cfffee';
+      g.fillStyle=color+(c==='.'?(grid[i]?'ac':'15'):'cb');g.fillRect(x,y,50,50);
+      g.lineWidth=1;g.strokeStyle='#ffffff83';g.strokeRect(x+.5,y+.5,49,49);
+      if(near&&missing.has(i)){
+        g.lineWidth=4;g.strokeStyle='#ffd269';g.strokeRect(x+3,y+3,44,44);
+      }
+      if(c!=='.'){g.fillStyle='white';g.fillText(c==='x'?'×':grid[i]?'!':'+',x+25,y+24)}
+    }
+    let hint='金框表示开放这一格就能拼出新塔位';
+    if(hover>=0){
+      let x=hover%30,y=Math.floor(hover/30);
+      hint='第 '+(y+1)+' 行 · 第 '+(x+1)+' 列　';
+      if(mode==='?'){
+        x=Math.min(x,30-size);y=Math.min(y,17-size);
+        let count=0;
+        for(let j=0;j<size;j++)for(let k=0;k<size;k++)if(grid[(y+j)*30+x+k])count++;
+        g.fillStyle=count?'#ff535450':'#0be39755';g.fillRect(x*50,y*50,size*50,size*50);
+        g.strokeStyle=count?'#ff9381':'#4af4ba';
+        hint+=count?'还差 '+count+' 格':'可以放置';
+      }else{
+        g.strokeStyle='#fff';
+        hint+=fixed[hover]?'跑道或水面，不能开放':missing.has(hover)?'开放后可拼出新塔位':grid[hover]?'当前禁建':'当前可建';
+      }
+      const d=(mode==='?'?size:1)*50;
+      g.lineWidth=5;g.strokeRect(x*50+3,y*50+3,d-6,d-6);
+    }
+    $('#hint').textContent=hint;
+  }
+  function brush(i,c){
+    if(i<0||c==='?'||c==='+'&&fixed[i]||edits[i]===c)return;
+    edits=edits.slice(0,i)+c+edits.slice(i+1);
+  }
+  function record(old){
+    if(old!==edits){undo.push(old);if(undo.length>100)undo.shift();redo.length=0;save()}
+    compute();
+  }
+  function cell(e){
+    const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*30/r.width),y=Math.floor((e.clientY-r.top)*17/r.height);
+    return x<0||y<0||x>=30||y>=17?-1:y*30+x;
+  }
+  canvas.oncontextmenu=e=>e.preventDefault();
+  canvas.onpointerdown=e=>{
+    if(drag||e.button!==0&&e.button!==2)return;
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,old:edits,c:e.button===2?'.':mode};
+    hover=cell(e);brush(hover,drag.c);compute();
+  };
+  canvas.onpointermove=e=>{
+    const i=cell(e);if(i===hover)return;
+    if(drag&&drag.id===e.pointerId){
+      if(i>=0&&hover>=0){
+        const x=hover%30,y=Math.floor(hover/30),dx=i%30-x,dy=Math.floor(i/30)-y,n=Math.max(Math.abs(dx),Math.abs(dy));
+        for(let j=1;j<=n;j++)brush(Math.round(y+dy*j/n)*30+Math.round(x+dx*j/n),drag.c);
+      }else brush(i,drag.c);
+      hover=i;compute();
+    }else{hover=i;draw()}
+  };
+  canvas.onpointercancel=e=>{
+    if(drag?.id===e.pointerId){edits=drag.old;drag=null;compute()}
+  };
+  canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId){const old=drag.old;drag=null;record(old)}};
+  canvas.onpointerleave=e=>{if(!drag&&e.pointerType==='mouse'){hover=-1;draw()}};
+  ui.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;options();draw()});
+  ui.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{size=+b.dataset.size;options();compute()});
+  $('#zoom').onclick=()=>{
+    const on=canvas.style.width!=='160%';
+    canvas.style.width=on?'160%':'100%';$('#zoom').textContent=on?'适应':'放大';
+    $('.board').style.maxHeight=on?'68dvh':'';
+    canvas.style.touchAction=on?'pan-x pan-y':'none';
+  };
+  $('#near').onclick=()=>{near=!near;options();draw()};
+  function historyStep(a,b){if(!a.length||drag)return;b.push(edits);edits=a.pop();save();compute()}
+  $('#undo').onclick=()=>historyStep(undo,redo);
+  $('#redo').onclick=()=>historyStep(redo,undo);
+  $('#clear').onclick=()=>{const old=edits;edits=blank;record(old)};
+  host.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){
+      e.preventDefault();$(e.shiftKey?'#redo':'#undo').click();return;
+    }
+    if(ui.activeElement!==canvas)return;
+    const d={ArrowLeft:-1,ArrowRight:1,ArrowDown:30,ArrowUp:-30}[e.key];
+    if(d){e.preventDefault();hover=hover<0?255:Math.min(509,Math.max(0,hover+d));draw()}
+    if(e.key===' '&&hover>=0){e.preventDefault();const old=edits;brush(hover,mode);record(old)}
+  });
+  function result(){const next={...fm};if(edits===blank)delete next.gridEdits;else next.gridEdits=edits;return next}
+  $('#export').onclick=()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(result())+'\n'],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download=id+'.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);$('#state').textContent='已生成 '+id+'.json · 未发布';
+  };
+  $('#close').onclick=()=>host.close();
+  $('#play').onclick=()=>{host.close();apply(result())};
+  host.onclose=()=>{host.remove();gridEditing=false};
+  gridEditing=true;host.showModal();options();compute();
+}
 newGame(); applyLang(); resize();
 if(rehearsal){
-  const badge=document.createElement('div');
-  badge.style.cssText='position:fixed;bottom:5px;left:5px;padding:4px 9px;background:#0a5344;color:white;font-size:12px;z-index:999;pointer-events:none;border-radius:6px';
-  badge.textContent=(draftMode?'本机草稿 · ':'地图预览 · ')+previewLevel+' · 不计进度';
+  const badge=document.createElement('button');badge.id='gridBadge';badge.disabled=true;badge.onclick=()=>previewGrid?.();
+  badge.style.cssText='position:fixed;bottom:5px;left:5px;padding:4px 9px;background:#0a5344;color:white;font-size:12px;z-index:999;min-height:32px;border-radius:8px';
+  badge.textContent='▦ 塔位微调 · '+previewLevel+' · 不计进度';
   document.body.appendChild(badge);
   newGame(previewLevel,{quick:true});
 }
