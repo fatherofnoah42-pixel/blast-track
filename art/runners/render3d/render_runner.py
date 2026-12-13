@@ -44,6 +44,11 @@ ap.add_argument('--samples', type=int, default=64)
 ap.add_argument('--hide', default='', help='comma-separated; meshes whose name contains one of these are not rendered (a speech bubble, a prop)')
 ap.add_argument('--f0', type=float, default=None, help='first frame of the cycle, when the clip repeats itself inside its range')
 ap.add_argument('--f1', type=float, default=None, help='frame where the cycle starts over (not drawn): the cycle is f0 up to f1')
+ap.add_argument('--anim', default=None, help='take the animation from this other FBX (same skeleton, e.g. two Mixamo characters) '
+                'instead of the one in --in')
+ap.add_argument('--stride', type=float, default=1.0, help='scale the whole motion (every joint swing, the hips travel) around '
+                'its average pose: 0.5 turns a big leaping run into a short jog. The game steps the frames by ground covered, '
+                'so a slow runner with a long stride plays in slow motion; a smaller stride lets the cycle run near its own speed')
 ap.add_argument('--dirs', default='E', help='comma list of screen directions to render, one atlas row each: E, NE, N, SE, S '
                 '(the game mirrors them for W, NW, SW). Default E only (the classic side view)')
 args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else None)
@@ -70,6 +75,31 @@ _hide = [h.strip().lower() for h in args.hide.split(',') if h.strip()]
 for o in list(meshes):
     if any(h in o.name.lower() for h in _hide): o.hide_render = True; o.hide_set(True); meshes.remove(o)
 if not arm or not meshes: sys.exit('need an armature and at least one mesh')
+def action_fcurves(act):
+    if getattr(act, 'fcurves', None) is not None: return list(act.fcurves)
+    out = []   # Blender 4.4+: layered actions
+    for L in getattr(act, 'layers', []):
+        for st in L.strips:
+            for cb in st.channelbags: out += list(cb.fcurves)
+    return out
+
+
+if args.anim:   # borrow the clip: import the other file, keep its actions, drop its objects
+    before = set(bpy.data.actions); keep = set(scene.objects)
+    bpy.ops.import_scene.fbx(filepath=str(Path(args.anim)), automatic_bone_orientation=False)
+    src_arm = next(o for o in scene.objects if o.type == 'ARMATURE' and o not in keep)
+    def hips_h(a):
+        b = next((b for b in a.data.bones if b.name.lower().endswith('hips')), a.data.bones[0]); return max(1e-6, b.head_local.length)
+    loc_k = hips_h(arm) / hips_h(src_arm)   # bone location keys are in armature units: rescale to this skeleton's size
+    for o in list(scene.objects):
+        if o not in keep: bpy.data.objects.remove(o, do_unlink=True)
+    for a_ in list(before): bpy.data.actions.remove(a_)
+    for a_ in bpy.data.actions:
+        for fc in action_fcurves(a_):
+            if fc.data_path.endswith('.location'):
+                for kp in fc.keyframe_points: kp.co.y *= loc_k; kp.handle_left.y *= loc_k; kp.handle_right.y *= loc_k
+                fc.update()
+    print(f'animation taken from {Path(args.anim).name} (hips travel x{loc_k:.3g} for this skeleton)')
 actions = list(bpy.data.actions)
 if not actions: sys.exit('no animation in the file')
 pick = [a for a in actions if args.action.lower() in a.name.lower()] or sorted(actions, key=lambda a: a.frame_range[1] - a.frame_range[0])[-1:]
@@ -82,6 +112,51 @@ f0, f1 = act.frame_range
 if args.f0 is not None: f0 = args.f0
 if args.f1 is not None: f1 = args.f1
 print(f'action "{act.name}" frames {f0:.0f}-{f1:.0f} ({len(actions)} actions in file)')
+
+
+
+if abs(args.stride - 1) > 1e-6:
+    # every channel moves toward its own average over the clip by the same factor: rotations by slerp toward the mean
+    # rotation, locations (the hips travel included, so the root motion shrinks with the stride) linearly
+    from collections import defaultdict
+    from mathutils import Quaternion, Euler
+    chans = defaultdict(dict)
+    for fc in action_fcurves(act):
+        owner, prop = fc.data_path.rsplit('.', 1); chans[(owner, prop)][fc.array_index] = fc
+    def keyed(fcs): return sorted({kp.co.x for fc in fcs.values() for kp in fc.keyframe_points})
+    def write(fcs, frames, vals):
+        for i, fc in fcs.items():
+            m = {f: v[i] for f, v in zip(frames, vals)}
+            for kp in fc.keyframe_points:
+                y = m.get(kp.co.x)
+                if y is None: continue
+                d = y - kp.co.y; kp.co.y = y; kp.handle_left.y += d; kp.handle_right.y += d
+            fc.update()
+    K = args.stride
+    for (owner, prop), fcs in chans.items():
+        frames = keyed(fcs)
+        if prop == 'rotation_quaternion' and len(fcs) == 4:
+            qs = [Quaternion([fcs[i].evaluate(f) for i in range(4)]) for f in frames]
+            for j in range(1, len(qs)):
+                if qs[j].dot(qs[j - 1]) < 0: qs[j].negate()
+            acc = Vector((0, 0, 0, 0))
+            for q in qs: acc += Vector(q)
+            mean = Quaternion(acc).normalized()
+            write(fcs, frames, [mean.slerp(q, K) for q in qs])
+        elif prop == 'rotation_euler' and len(fcs) == 3:
+            qs = [Euler([fcs[i].evaluate(f) for i in range(3)]).to_quaternion() for f in frames]
+            acc = Vector((0, 0, 0, 0))
+            for q in qs: acc += Vector(q) * (1 if q.dot(qs[0]) >= 0 else -1)
+            mean = Quaternion(acc).normalized(); prev = Euler([fcs[i].evaluate(frames[0]) for i in range(3)]); out = []
+            for q in qs:
+                e = mean.slerp(q, K).to_euler('XYZ', prev); out.append(e); prev = e
+            write(fcs, frames, out)
+        elif prop == 'location':
+            for i, fc in fcs.items():
+                vals = [fc.evaluate(f) for f in frames]; mu = sum(vals) / len(vals)
+                write({i: fc}, frames, [[mu + (v - mu) * K] * 3 for v in vals])
+    bpy.context.view_layer.update()
+    print(f'motion scaled to {K:.2f} of the original (--stride)')
 
 
 def world_bbox():
@@ -123,6 +198,29 @@ def place(t):
     root.location = (base_loc.x + off.x, base_loc.y + off.y, base_loc.z)
     bpy.context.view_layer.update()
 print(f'hips drift over the cycle: {drift.length:.2f} m' + (' (root motion removed)' if drift.length > 0.02 else ''))
+
+# ground speed from the feet: with the drift removed, the foot that is on the ground sweeps backward at the speed the
+# runner covers ground. That (not the hips drift: part of every stride is spent in the air) is what the game must step the
+# frames by, or the feet slide. Toe joints, each judged against its own lowest point, so a raised heel still counts.
+feet = [b for b in arm.pose.bones if b.name.lower().endswith('toebase')] or \
+       [b for b in arm.pose.bones if b.name.lower().endswith('foot')]
+foot_cycle = None
+if feet and drift.length > 0.02:
+    N = 96; d_hat = drift.normalized(); pos = []
+    for j in range(N + 1):
+        t = f0 + (f1 - f0) * j / N; scene.frame_set(int(t), subframe=t - int(t)); place(t)
+        pos.append([(arm.matrix_world @ b.head) for b in feet])
+    moved = 0.0; span = 0
+    for b in range(len(feet)):
+        zmin = min(row[b].z for row in pos)
+        for j in range(N):
+            a0, a1 = pos[j][b], pos[j + 1][b]
+            if max(a0.z, a1.z) < zmin + 0.015 * HEIGHT:
+                moved += -(Vector((a1.x - a0.x, a1.y - a0.y)).dot(d_hat)); span += 1
+    if span:
+        foot_cycle = moved / span * N
+        print(f'planted foot sweeps {foot_cycle:.2f} m per cycle, hips travel {drift.length:.2f} m '
+              f'(the game steps frames by the foot: cycle {foot_cycle / HEIGHT:.3f} body heights)')
 
 # facing: the direction the hips move toward over a step is unreliable for in-place clips, so use the rest pose:
 # glTF / Mixamo characters face -Y in Blender. The camera's right vector must point the same way.
@@ -271,7 +369,7 @@ sheet.save(out / f'{args.kind}.png', optimize=True)
 meta = {'kind': args.kind, 'cw': args.size, 'ch': args.size, 'frames': N, 'pivot': pivot, 'chest': dir_meta[0]['chest'],
         'hpx': round(pivot[1] - top, 1), 'source': src.name, 'action': act.name}
 if DIRS != ['E']: meta['dirs'] = dir_meta   # rows are these directions, top to bottom
-if drift.length > 0.02: meta['cycle'] = round(drift.length / HEIGHT, 3)   # ground covered per cycle, in body heights: the game steps frames by this so feet don't slide
+if drift.length > 0.02: meta['cycle'] = round((foot_cycle or drift.length) / HEIGHT, 3)   # ground covered per cycle, in body heights: the game steps frames by this so feet don't slide
 (out / f'{args.kind}.json').write_text(json.dumps(meta, indent=1))
 for frames in rows:
     for p in frames: p.unlink()

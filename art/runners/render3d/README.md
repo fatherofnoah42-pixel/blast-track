@@ -32,7 +32,7 @@ echo '["jogger"]' > art/runners3d/index.json
 现在 7 个 3D 角色都是 5 个方向。重做全部角色的命令（FBX 放在 `fbx/` 里；Boss 的参数和下面各节一样）：
 ```
 python art/runners/render3d/render_runner.py --in fbx/Running.fbx --kind jogger --dirs E,NE,N,SE,S --out art/runners3d
-python art/runners/render3d/render_runner.py --in fbx/Running_Jump.fbx --kind endurance --dirs E,NE,N,SE,S --out art/runners3d
+python art/runners/render3d/render_runner.py --in fbx/Running_Jump.fbx --kind endurance --dirs E,NE,N,SE,S --stride 0.75 --out art/runners3d
 python3 art/runners/render3d/make_skins.py art/runners3d/jogger.png art/runners3d/endurance.png
 python3 art/runners/render3d/soften_ink.py art/runners3d/jogger.png art/runners3d/endurance.png
 ```
@@ -96,3 +96,12 @@ python3 art/runners/render3d/shrink_atlas.py art/runners3d/gilg.png --cell 200
 python3 art/runners/render3d/soften_ink.py art/runners3d/gilg.png --ink 0
 ```
 两个 Boss 都要加进 `art/runners3d/index.json` 和 `tools/script.js` 的 `BOSS3D_SC`。`render_runner.py` 新增的选项：`--hide`（不渲染名字里含某些字的网格）、`--f0` / `--f1`（手动指定一个循环的起止帧）。
+
+## 动作快慢、脚打滑：`cycle` 和 `--stride`
+
+游戏按跑者在跑道上走过的距离推进动画帧：每走 `cycle` 个身高（JSON 里的值）播完一轮。所以：
+
+- **`cycle` 要按落地的脚算，不能按臀部算。** 跑步时有一段在空中，落地那只脚扫过的距离比臀部位移短；按臀部算，游戏里脚会往前滑。渲染脚本现在用落地脚（脚尖骨骼）扫过的距离来写 `cycle`，并打印出来（`planted foot sweeps … m per cycle`）。
+- **速度慢的跑者配大跨步动画，会变成慢动作。** 例：耐力跑者速度 42，原版 Running Jump 每轮要走 1.66 个身高，游戏里只能以原速一半左右播放。`--stride 0.75` 把整段动作（每个关节的摆动、臀部位移）朝它的平均姿势收拢到 75%，步子变小、节奏变快，现在约为原速 72%，和慢跑者（约 68%）一致。收得太多（0.6 以下）会变成蹲着跳，不像跑。
+- 算法：一轮动画每秒播 `速度 ÷ (cycle × 40 × 体型)` 轮；动画原本一轮的时长看 FBX 的帧数（30 帧/秒）。两者之比在 70%～100% 之间看起来最自然。
+- `--anim 其他.fbx`：从另一个 FBX 借动画（两个 Mixamo 角色骨骼名相同，可以互借；臀部位移按骨骼大小自动换算）。
