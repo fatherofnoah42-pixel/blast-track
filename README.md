@@ -36,7 +36,8 @@ FSL 公会塔防原型：STEPN 跑者冲过你的领地，你用易拉罐、香�
 | `tools/` | 生成 `index.html` 和配置表的源文件，只有改代码时才需要 |
 | `art/tower.dart.*`、`art/shot.dart.*` | 易拉罐投手和飞行罐子的动画精灵图 + JSON，游戏默认自带 |
 | `art/runners.webp` | 跑者精灵图：6 种跑者 × 3 种肤色 × 5 帧跑步动作，加上号码布。由 `art/runners/gen_runners.py` 从原画 `art/runners/ref/runners_ref.png` 生成（需要 Pillow、numpy、scipy、scikit-image），它会同时更新 `tools/script.js` 里的 `RUNNER_RIG`，之后运行 `tools/build.sh`。髋、肩关节点和摆动幅度在 `art/runners/rig.py` |
-| `art/audio/sfx/` | 音效录音（MP3），来自 Kenney 的 Impact / Interface / RPG 音效包，CC0。`art/audio/make_sfx.py` 记录了每个游戏音效对应哪个原始文件，可重新生成 |
+| `art/audio/sfx/` | 音效录音（MP3），来自 Kenney 的 Impact / Interface / RPG 音效包，CC0。`art/audio/make_sfx.py` 生成基础音效，新增的 9 段音效由 `tools/build_feedback.py` 生成 |
+| `art/feedback.webp` | 建造、升级、碎冰、水花、烟气和云影的共用图集。素材来源见 `art/feedback-credits.txt`。图集加载失败时使用原粒子效果。 |
 | `art/audio/music/` | 分层背景音乐（四个循环 + `stems.json`），由 `art/audio/make_music.py` 从生成的音乐里自动切循环 |
 | `art/runners3d/`、`art/runners/render3d/` | 3D 渲染跑者：Hi3D 模型 + Mixamo 跑步动作 → Blender 渲染成 16 帧卡通描边精灵图（3 种肤色、号码布跟着胸口走）。`art/runners3d/index.json` 里列出的跑者用 3D 图，其余照旧用手绘图。步骤见 `art/runners/render3d/README.md` |
 | `maps/` | 地图工坊做的关卡地图：`<关卡编号>.json`（包含玩法数据与背景的单个关卡文件），见下文 |
@@ -53,7 +54,9 @@ FSL 公会塔防原型：STEPN 跑者冲过你的领地，你用易拉罐、香�
 
 第一、二关和公园另有背景景物禁建区（`maps/*.blocks.png`）。游戏会检查格子中心和四个分点。工坊关卡布局有变化时只用新地图包的建造格，避免旧景物挡住空地。如需更新景物禁建区，将对应背景同步为同名 JPG，再运行 `python3 tools/map_blocks.py c1l1`（替换为对应编号，需要 numpy、scipy、scikit-image、Pillow），检查 `/tmp/c1l1.blocks.jpg` 后重新构建。构建需要 Pillow。
 
-开发检查：`node tools/check_forge.mjs`。更新工坊关卡包本身不需重建；修改游戏源码或更新离线简绘图时仍按下文构建。
+第一章的 1-1 和 1-5 灌木花丛、1-3 河岸芦苇和石头已画进关卡包的 `game.image`。工坊重新绘制背景时会覆盖这些细节。只改塔位时可保留原图，改地形后应核对这三关的背景。云影、烟气、水流和溢出核心亮光由游戏按关卡和地标实时绘制，不参与寻路和塔位判定。
+
+开发检查可运行 `node tools/check_forge.mjs` 和 `node tools/check_feedback.mjs`。单独更新工坊关卡包无需重建。修改游戏源码或更新离线简绘图时按下文构建。
 
 ## 渲染：PixiJS（WebGL）
 
