@@ -708,3 +708,28 @@ T.update({
 '（需升级）': ('(needs upgrade)', '(amélioration requise)'),
 '{x}还没解锁': ('{x} not unlocked yet', '{x} pas encore débloqué'),
 })
+
+# Battle HUD
+T.update({
+'暂停': ('Pause', 'Pause'),
+'设置': ('Settings', 'Réglages'),
+'继续游戏': ('Resume', 'Reprendre'),
+'点击空地建造，点击装置升级': ('Pick a spot to build, or a device to upgrade.', 'Choisis un emplacement ou une machine à améliorer.'),
+'选择空地': ('Choose a spot', 'Choisir un emplacement'),
+'确认建造': ('Build', 'Construire'),
+'组合图鉴': ('Combo guide', 'Guide des combos'),
+'已发现 {n}/{m}': ('Discovered {n}/{m}', 'Découverts {n}/{m}'),
+'组合预览': ('Combo preview', 'Aperçu des combos'),
+'详情': ('Details', 'Détails'),
+'第 {n} 关': ('Level {n}', 'Niveau {n}'),
+'已选塔位': ('Spot selected', 'Case choisie'),
+'第 {n} 波 · +{b} GST': ('Wave {n} · +{b} GST', 'Vague {n} · +{b} GST'),
+'升级与组合': ('Upgrades & combos', 'Améliorations et combos'),
+'击退跑者以激活组合': ('Trigger combos on the track', 'Déclenche des combos sur la piste'),
+'按 P 暂停 · Enter 建造 · T 瞄准': ('P pause · Enter build · T aim', 'P pause · Entrée construire · T viser'),
+'先选装置或空地': ('Select a device or a spot', 'Choisis une machine ou une case'),
+'需要 {n} GST': ('Needs {n} GST', 'Il faut {n} GST'),
+'需要升级': ('Upgrade needed', 'Amélioration requise'),
+'组合需覆盖同一路段': ('Cover the same stretch of track', 'Vise la même portion de piste'),
+'本局': ('This run', 'Cette partie'),
+})
