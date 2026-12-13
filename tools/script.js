@@ -518,7 +518,8 @@ function freeUpgrade(){
   const top = opts.filter(o => o[2] === best);
   const [t, i] = top[Math.floor(Math.random() * top.length)];
   t.p[i]++; t.s = computeStats(t);
-  S.pendingFx.push(() => { burst(t.x, t.y, PCOL[i], 24, 120); floatText(t.x, t.y - 24, tf('鞋匠 → {c}', {c:code(t)}), {size:13, col:'#ffcf3a', life:1.2}); });
+  upgradeBurst(t, i, 24);
+  floatText(t.x, t.y - 24, tf('鞋匠 → {c}', {c:code(t)}), {size:13, col:'#ffcf3a', life:1.2});
 }
 const cName = c => c.m ? tf('{x}徽章', {x: tr(TOW[c.m].short)}) : tr(c.name);
 const cDesc = c => c.m ? tf('{x}效果 +25%，升级费用 −20%', {x: tr(TOW[c.m].name)}) : tr(c.desc);
@@ -1325,10 +1326,10 @@ function newGame(lvId, opt = {}){
   const speed = S ? S.speed : 1, lvl = lvId ? CH1.find(l => l.id === lvId) : null;
   flowToken++; setWaves(lvl); bgKey = '';
   useMap(lvl && MAPS[lvl.map] ? lvl.map : MAPS.park ? 'park' : Object.keys(MAPS)[0]);   // no level: the title screen's backdrop
-  S = {gold:G.startGold, lives:G.startLives, wave:0, state:'draft', enemies:[], towers:[], shots:[], parts:[], texts:[], delay:[], bolts:[], fires:[],
+  S = {gold:G.startGold, fxTime:0, sceneryTime:0, strips:[], lives:G.startLives, wave:0, state:'draft', enemies:[], towers:[], shots:[], parts:[], texts:[], delay:[], bolts:[], fires:[],
        fallers:[], shoes:[], slimes:[], spawnRoute:Math.floor(Math.random() * 9), drops:[], peels:[], notes:[], flights:[], hits:[], focusList:[], pullList:[], spawnQ:[], spawnT:0, between:0, combo:0, lastKill:-9, frenzy:0, slowmo:0, jolts:[], whiteFlash:0, flash:0, iceFlash:0, t:0,
        killVal:0, possible:0, noLeak:0, leaked:false, elites:0, sel:null, speed, banner:null,
-       unlocked:['dart'], bossPlan:(() => { const ids = Object.keys(BOSS).filter(id => !CAMP_BOSS.has(id)), p = pickN(ids, BOSS_WAVES.length); while (ids.length && p.length < BOSS_WAVES.length) p.push(ids[Math.floor(Math.random() * ids.length)]); return p; })(), picked:new Set(), mods:new Set(), taken:[], master:{}, coupons:0, pendingFx:[],
+       unlocked:['dart'], bossPlan:(() => { const ids = Object.keys(BOSS).filter(id => !CAMP_BOSS.has(id)), p = pickN(ids, BOSS_WAVES.length); while (ids.length && p.length < BOSS_WAVES.length) p.push(ids[Math.floor(Math.random() * ids.length)]); return p; })(), picked:new Set(), mods:new Set(), taken:[], master:{}, coupons:0,
        dmgMult:1, critBonus:0, costMult:1, hpMult:1, spdMult:1, goldMult:1, globalDmg:0,
        frenzyNeed:G.frenzyNeed, padTokens:0, placing:false, pendingRare:false, cur:{type:'normal', affix:[]}, next:null, rerollCost:G.rerollBase, offer:[], routes:[], step:'card', title:''};
   Object.assign(S, {mode: lvl ? 'camp' : 'title', level:lvl, sats:0, satsEarned:0, height: lvl ? lvl.height : 0, blockT:G.blockTarget * .6, net: lvl ? lvl.net : G.freeNet,
@@ -1462,8 +1463,10 @@ function coin(){
 // Each sound has a few takes; a play picks one at random (never the same twice in a row), varies pitch +/-5 % and
 // volume, and caps how many copies overlap. If the files can't load (e.g. index.html opened as a local file),
 // sfx() returns false and the synth sounds carry on alone.
-const SFX_FILES = {canhit:5, crit:4, kill:5, bosskill:3, slip:4, bowl:3, box:4, shatter:4, bell:3, coin:2, click:4, select:4, confirm:3, error:2, drop:4};
-const SFX_GAIN = {canhit:.32, crit:.4, kill:.5, bosskill:.85, slip:.5, bowl:.65, box:.55, shatter:.55, bell:.32, coin:.32, click:.28, select:.28, confirm:.32, error:.3, drop:.4};
+const SFX_FILES = {canhit:5, crit:4, kill:5, bosskill:3, slip:4, bowl:3, box:4, shatter:4, bell:3, coin:2, click:4, select:4, confirm:3, error:2, drop:4,
+  back:1, toggle:1, tick:1, open:1, close:1, freeze:1, mining:1, glitch:1, snow:1};
+const SFX_GAIN = {canhit:.32, crit:.4, kill:.5, bosskill:.85, slip:.5, bowl:.65, box:.55, shatter:.55, bell:.32, coin:.32, click:.28, select:.28, confirm:.32, error:.3, drop:.4,
+  back:.23, toggle:.22, tick:.19, open:.2, close:.2, freeze:.19, mining:.38, glitch:.4, snow:.17};
 const SMP = {}, smpLast = {}, smpVoices = {}, smpPrev = {};
 let sfxLoading = false;
 function loadSfx(){
@@ -1484,6 +1487,10 @@ function sfx(k, o = {}){
   src.connect(g); g.connect(o.ui ? uiBus : sfxBus); smpVoices[k] = (smpVoices[k] || 0) + 1;
   src.onended = () => { smpVoices[k]--; };
   src.start(now + (o.when || 0)); return true;
+}
+function uiCue(key){
+  ensureAudio();
+  if (!sfx(key, {ui:true})) tone(key === 'close' || key === 'back' ? 360 : 660, .045, 'triangle', .025);
 }
 const comboPitch = () => 1 + Math.min(.5, (S && S.combo || 0) * .035);   // coins ring higher as the kill streak grows
 function duckMusic(db = -6, hold = .4){
@@ -1692,6 +1699,8 @@ function seeFoe(k){
 function stun(e, dur, iced){
   if (e.k === 'whale') return;
   if (e.k === 'boss') { if (iced) return; dur *= G.bossStunMult; }
+  if (iced && dur > e.stunT && !(e.iced && e.stunT > 0))
+    e.freezeCue = true;
   if (dur > e.stunT) { e.stunT = dur; e.iced = !!iced; }
 }
 const DOT_SRC = new Set(['heat', 'static', 'inferno', 'react', 'worm']);
@@ -1735,7 +1744,7 @@ function kill(e, how){
   if (e.boss === 'overflow' && !e.overflowed) {
     e.overflowed = true; e.hp = e.max * .6; e.inv = .6; S.forkT = bp('overflow', 0);
     spawnEnemy('boss', Math.max(0, e.d - 16), false, e.max * .6, e.r); S.enemies[S.enemies.length - 1].overflowed = true;
-    banner(tr('整数溢出！'), '184,467,440,737 BTC'); burst(e.x, e.y, '#00ff9c', 50, 200); feedback('large', e.x, e.y); SFX.revive();
+    banner(tr('整数溢出！'), '184,467,440,737 BTC'); burst(e.x, e.y, '#00ff9c', 50, 200); feedback('large', e.x, e.y); sfx('glitch', {max:1}); SFX.revive();
     return;
   }
   e.dead = true;
@@ -1877,6 +1886,7 @@ function startWave(){
   if (S.state !== 'ready' && S.state !== 'between') return;
   if (S.state === 'between') { const bonus = Math.round(S.between * G.earlyBonusPerSec); if (bonus > 0) { S.gold += bonus; floatText(W/2, H/2, tf('提前开波 +{n} GST', {n:bonus}), {size:14, col:'#ffcf3a', life:1}); } }
   S.wave++; S.cur = S.next || {type:'normal', affix:[]}; S.next = null;
+  S.snowEntry = CUR_MAP === 'c1l2' && S.wave === 1;
   for (const t of S.towers) if (t.s.stock) t.stockLeft = t.s.stock;
   if (S.cur.type === 'boss' && !BOSS[S.cur.boss]) { S.cur.boss = BOSS[bossFor(S.wave)] ? bossFor(S.wave) : Object.keys(BOSS)[0]; if (!S.cur.boss) S.cur.type = 'normal'; }
   S.spawnQ = waveList(S.wave); S.spawnT = 0; S.packLeft = packSize(); S.state = 'wave'; S.leaked = false;
@@ -1901,6 +1911,7 @@ function renderEnd(){ renderCampEnd(); }
 // ---------- update ----------
 function update(dt){
   S.t += dt; syncTruck();
+  tickStrips(dt);
   if (S.frenzy > 0) S.frenzy -= dt;
   if (S.combo && S.t - S.lastKill > G.comboWindow) { S.combo = 0; showCombo(); }
 
@@ -1908,6 +1919,7 @@ function update(dt){
     S.spawnT -= dt;
     if (S.spawnQ.length && S.spawnT <= 0) {
       const k = S.spawnQ.shift(); spawnEnemy(k, 0, false);
+      if (S.snowEntry) { S.snowEntry = false; sfx('snow', {max:1}); }
       // runners come in packs with a short breather between them, so a wave reads as groups instead of one long conga line
       if (--S.packLeft <= 0 || S.spawnQ[0] === 'boss') { S.packLeft = packSize(); S.spawnT = Math.max(G.packRestMin, G.packRest - S.wave * G.packRestPerWave); }
       else S.spawnT = Math.max(G.spawnMin, G.spawnBase - S.wave * G.spawnPerWave) * (k === 'arm' || k === 'whale' ? G.spawnArmorMult : 1);
@@ -1989,6 +2001,16 @@ function update(dt){
   for (const b of S.delay) { b.t -= dt; if (b.t <= 0) { b.done = true; explode(b.x, b.y, b.dmg, b.rad, b.s, b.depth, 1); } }
   S.delay = S.delay.filter(b => !b.done);
   S.shots = S.shots.filter(s => !s.done);
+  // Track the displaced runner through the rising splash. Droplets then fall in place.
+  for (const a of S.strips) if (a.follow) {
+    if (a.follow.dead || S.fxTime-a.start >= .4) a.follow = null;
+    else { a.x = a.follow.x; a.y = a.follow.y + splashOffset(a.follow); }
+  }
+  // Resolve after damage. Immediate shatters already have their own sound.
+  for (const e of S.enemies) if (e.freezeCue) {
+    e.freezeCue = false;
+    if (!e.dead && e.iced && e.stunT > 0) sfx('freeze', {gap:.18, max:1});
+  }
   S.enemies = S.enemies.filter(e => !e.dead);
   for (const p of S.parts) { p.life -= dt; if (!p.ring && !p.wave) { p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= .92; p.vy *= .92; } }
   S.parts = S.parts.filter(p => p.life > 0);
@@ -2394,9 +2416,117 @@ function ensureBg(){
   const g = bgCache.getContext('2d'); g.setTransform(scale, 0, 0, scale, 0, 0);
   if (IMG_MAPS[CUR_MAP]) { DECOR = []; trackKey = ''; drawMapImage(g, CUR_MAP); } else if (mapArt) g.drawImage(mapArt.img, 0, 0, W, H); else paintMeadow(g);
 }
+// Chapter art and combat strips. Anchor coordinates are in unscaled frame pixels.
+// y, width, height, frames, pivotX, pivotY, fps (tools/build_feedback.py)
+const STRIPS = {
+  build_dust: [1, 186, 128, 8, 93.1, 98.9, 14],
+  upgrade_sparkle: [131, 140, 140, 10, 69.8, 117.8, 14],
+  frost_burst: [273, 163, 151, 9, 81.5, 117.8, 14],
+  base_smoke: [426, 116, 186, 12, 50.9, 180.4, 10],
+  splash: [614, 192, 192, 9, 96, 112, 10],
+  shade: [808, 576, 256, 1, 288, 128, 1],
+};
+const feedbackSheet = new Image();
+if (!RM) feedbackSheet.src = 'art/feedback.webp';
+const sheetReady = () => !RM && feedbackSheet.complete && feedbackSheet.naturalWidth > 0;
+function stripFrame(key, x, y, width, age){
+  const [sy, w, h, n, ax, ay, fps] = STRIPS[key], s = width / w;
+  const frame = Math.floor(age * fps) % n;
+  ctx.drawImage(feedbackSheet, 1 + frame * (w + 2), sy, w, h, x - ax*s, y - ay*s, width, h*s);
+}
+function emitStrip(key, x, y, width, follow = null){
+  if (!sheetReady() || (key === 'upgrade_sparkle' && !FEEL_SET.flash)) return false;
+  // A chain reaction at one spot needs one readable silhouette.
+  if (key === 'upgrade_sparkle') {
+    const old = S.strips.findIndex(a => a.key === key && a.x === x && a.y === y);
+    if (old >= 0) S.strips.splice(old,1);
+  } else if (S.strips.some(a => a.key === key && S.fxTime-a.start < .13 &&
+      Math.abs(a.x-x) < 21 && Math.abs(a.y-y) < 18)) return true;
+  if (S.strips.length === 24) S.strips.shift();
+  const f = STRIPS[key];
+  S.strips.push({key, x, y, width, follow, start:S.fxTime, end:S.fxTime+f[3]/f[6]});
+  return true;
+}
+function upgradeBurst(t, i, count){
+  const lv = t.p[i];
+  const stars = lv >= 5 && emitStrip('upgrade_sparkle', t.x, t.y-1, lv === 6 ? 106 : 94);
+  burst(t.x, t.y, PCOL[i], stars ? 12 : count, lv >= 5 ? 200 : 120);
+}
+function tickStrips(dt){
+  // Keep a few visible frames even at 3x. Both clocks stop on pause.
+  S.fxTime += dt / Math.sqrt(S.speed);
+  S.sceneryTime += dt / S.speed;
+  for (let i=S.strips.length-1; i>=0; i--) {
+    const a=S.strips[i];
+    if (S.fxTime >= a.end) S.strips.splice(i,1);
+  }
+}
+function drawStrips(underTower){
+  for (const a of S.strips) {
+    if ((a.key === 'build_dust') !== underTower) continue;
+    stripFrame(a.key, a.x, a.y, a.width, S.fxTime-a.start);
+  }
+}
+function drawAmbient(){
+  const fm = FORGE_MAPS[CUR_MAP];
+  if (RM || !fm?.game?.image || !IMG_MAPS[CUR_MAP]?.grid) return;
+  const time = S.sceneryTime, loaded = sheetReady();
+  ctx.save();
+  // Same local space and rotation as the baked image. Never paint in the HUD strip.
+  if (!LAND) { ctx.translate(340,0); ctx.rotate(Math.PI/2); }
+  ctx.scale(.4,.4); ctx.beginPath(); ctx.rect(0,0,1500,850); ctx.clip();
+  if (loaded && (fm.level === 1 || fm.level === 5)){
+    ctx.globalAlpha = .105;
+    stripFrame('shade', (time*19+600)%2100-300, 210+Math.sin(time*.15)*34, 540, 0);
+    stripFrame('shade', (time*15+1490)%2100-300, 634+Math.sin(time*.12)*27, 470, 0);
+  }
+  if (fm.level === 3){
+    const river = fm.terrains.find(t => t?.id === 'gorge');
+    // Only the vertical channel. Skip relocated or hand-shaped rivers.
+    const [a,b] = river?.points || [];
+    if (a && b && river.points.length === 2 && a.x === b.x && river.width >= 140){
+      const bridge = fm.objects.find(o => o?.kind === 'crossing');
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#d7fffc'; ctx.lineWidth = 2;
+      for (let i=0; i<17; i++){
+        const phase = (time*.26+i*.317)%1;
+        const y = i*50+phase*55;
+        if (y < a.y || y > b.y || (bridge && Math.abs(y-bridge.y) < bridge.h*.5+23)) continue;
+        const x = a.x+(i%2?1:-1)*river.width*(.14+.13*Math.sin(i*11.3));
+        ctx.globalAlpha = .62*Math.sin(phase*Math.PI);
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(x+4,y+8,x+1,y+17); ctx.stroke();
+      }
+    }
+  }
+  for (const o of fm.objects){
+    if (!o || !Number.isFinite(o.x+o.y+o.w+o.h)) continue;
+    if (loaded && (o.kind === 'plant' || o.kind === 'rig' || o.kind === 'oven')){
+      const chimney = o.kind === 'oven', rig = o.kind === 'rig';
+      ctx.globalAlpha = rig ? .48 : .56;
+      stripFrame('base_smoke', o.x+o.w*(chimney ? .27 : rig ? .11 : -.06),
+        o.y-o.h*(rig ? .36 : .31), Math.min(68,o.w*.41), time+o.x*.007);
+    }
+    if (o.kind === 'error' && FEEL_SET.flash){
+      ctx.globalAlpha = .23+.10*Math.sin(time*3);
+      const r = o.w*.23;
+      const light=ctx.createRadialGradient(o.x,o.y,1,o.x,o.y,r);
+      light.addColorStop(0,'#e6ff59'); light.addColorStop(1,'#a9ff0000');
+      ctx.fillStyle=light; ctx.fillRect(o.x-r,o.y-r,2*r,2*r);
+    }
+  }
+  ctx.restore();
+}
+function drawMinerSmoke(){
+  if (!sheetReady()) return;
+  ctx.save(); ctx.globalAlpha=.62;
+  for (const t of S.towers) if (t.kind === 'miner' && t.s.heat && !(t.disT > 0))
+    stripFrame('base_smoke', t.x+6, t.y-21, 24, S.sceneryTime+t.x*.01);
+  ctx.restore();
+}
+
 function drawField(){
   ensureBg();
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bgCache, 0, 0); ctx.restore();
+  drawAmbient();
   drawScorch();
   const mapArt = art('map.' + CUR_MAP), painted = !!IMG_MAPS[CUR_MAP], cover = painted || (mapArt && +mapArt.cover);
   ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
@@ -3147,7 +3277,7 @@ function drawFx(){
 function draw(){
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   joltApply();
-  try { drawField(); drawPeels(); drawPads(); drawTowers(); drawComboLinks(); drawEnemies(); drawStatuses(); drawLureFx(); drawShots2(); drawFx(); }
+  try { drawField(); drawPeels(); drawPads(); drawStrips(true); drawTowers(); drawMinerSmoke(); drawComboLinks(); drawStrips(false); drawEnemies(); drawStatuses(); drawLureFx(); drawShots2(); drawFx(); }
   finally { joltRestore(); }
 }
 
@@ -3298,6 +3428,7 @@ function deviceInfo(){
     ${t.x != null ? comboRows(t) : ''}${guideButton()}`;
 }
 function showPanel(page){
+  if (!!page !== !!panel) uiCue(page ? 'open' : 'close');
   panel=page;
   hoverKind='';
   $('shade').hidden=!page;
@@ -3406,12 +3537,17 @@ function clearSelection(){
   ghostPoint=null;
   S.pick=hoverKind=''; S.sel=S.selCell=S.aiming=null; S.placing=false; lastDock='';
 }
+function cancelSelection(){
+  if (S.pick || S.selCell || S.sel != null || S.placing || S.aiming) uiCue('back');
+  clearSelection();
+}
 function selectKind(k){
   if(!has(k)||!inBattle()||panel)return;
   if(!S.pick && S.selCell && !selTower() && S.gold>=cost(k) && positionFor(k,S.selCell)){
     purchase(k);
     return;
   }
+  uiCue('select');
   const point=S.selCell; clearSelection(); S.pick=k; S.selCell=point;
 }
 function purchase(k){
@@ -3420,7 +3556,9 @@ function purchase(k){
   if(!t) return;
   S.gold-=t.spent;
   clearSelection(); S.sel=t.pad;
-  burst(t.x,t.y,TOW[k].col,12,90); SFX.build();
+  const dust = emitStrip('build_dust', t.x, t.y+2, 90);
+  burst(t.x,t.y,TOW[k].col, dust ? 3 : 12, 90);
+  uiCue('drop'); SFX.build();
   S.newKinds=S.newKinds.filter(n=>n!==k); announceLinks(t);
 }
 dock.addEventListener('pointerover',e=>{
@@ -3429,12 +3567,10 @@ dock.addEventListener('pointerover',e=>{
 dock.addEventListener('pointerleave',()=>{hoverKind='';});
 function onAction(ev){
   const b = ev.target.closest('button'); if (!b || b.disabled || !inBattle() || panel) return;
-  if (b.dataset.close) { clearSelection(); sfx('click',{ui:true}); return; }
+  if (b.dataset.close) { cancelSelection(); return; }
   if (b.dataset.page) { showPanel(b.dataset.page); return; }
-  if (b.dataset.aim) { const t = selTower(); S.aiming = S.aiming === t ? null : t; lastDock = ''; return; }
-  if (b.dataset.tm) { const t = selTower(); if (t) { t.tm = b.dataset.tm; lastDock = ''; tone(880, .05, 'triangle', .03); } return; }
-  ensureAudio();
-  sfx(b.dataset.build ? 'drop' : b.dataset.path ? 'confirm' : 'click', {ui:true});
+  if (b.dataset.aim) { const t = selTower(); S.aiming = S.aiming === t ? null : t; uiCue(S.aiming ? 'select' : 'back'); lastDock = ''; return; }
+  if (b.dataset.tm) { const t = selTower(); if (t && t.tm !== b.dataset.tm) { t.tm = b.dataset.tm; lastDock = ''; uiCue('tick'); } return; }
   if (b.dataset.build) {
     selectKind(b.dataset.build);
   } else if (b.dataset.confirm) {
@@ -3447,13 +3583,15 @@ function onAction(ev){
     if (t.p[i] === 5) for (let j = 0; j < 3; j++) if (j !== i) t.p[j] = 0;
     t.p[i]++; t.s = computeStats(t);
     const lv = t.p[i];
-    burst(t.x, t.y, PCOL[i], lv >= 5 ? 50 : lv >= 3 ? 26 : 14, lv >= 5 ? 200 : 120);
-    floatText(t.x, t.y - 24, PATHS[t.kind][i].tiers[lv - 1][0], {size: lv >= 5 ? 18 : 14, col:PCOL[i], life: lv >= 5 ? 1.4 : .9});
+    uiCue('confirm');
+    upgradeBurst(t, i, lv >= 5 ? 50 : lv >= 3 ? 26 : 14);
+    const labelY = lv < 5 ? t.y-24 : t.y >= 80 ? t.y-53 : t.y+60;
+    floatText(t.x, labelY, PATHS[t.kind][i].tiers[lv - 1][0], {size: lv >= 5 ? 18 : 14, col:PCOL[i], life: lv >= 5 ? 1.4 : .9});
     if (lv >= 5) feedback('large', t.x, t.y, {k: lv === 6 ? 1 : .7, stop:false});
     if (lv === 6) banner(tf('{x} 专精！', {x:tr(PATHS[t.kind][i].tiers[5][0])}), tr(PATHS[t.kind][i].tiers[5][2]));
     SFX.upgrade(lv); announceLinks(t);
   } else if (b.dataset.sell) {
-    const t = selTower(); if(!t)return; S.gold += Math.floor(t.spent * G.sellRefund); clearSelection();
+    const t = selTower(); if(!t)return; uiCue('click'); S.gold += Math.floor(t.spent * G.sellRefund); clearSelection();
     S.towers = S.towers.filter(x => x !== t); tone(300, .1, 'triangle', .04, .7);
   }
   lastDock = '';
@@ -3476,11 +3614,15 @@ cvs.addEventListener('pointerdown', ev => {
   if (S.aiming) { if (S.towers.includes(S.aiming)) setAim(S.aiming, x, y); S.aiming = null; lastDock = ''; return; }
   const hit = S.towers.filter(t => (Math.abs(x - t.x) <= t.n * CELL / 2 + 4 && y <= t.y + t.n * CELL / 2 + 4 && y >= t.y - t.n * CELL / 2 - 26) || (isTruck(t) && t.car && Math.abs(x - t.car.x) <= 24 && y <= t.car.y + 8 && y >= t.car.y - 40)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   lastDock = '';
-  if (hit) { S.sel = S.sel === hit.pad ? null : hit.pad; S.selCell = null; if (!sfx('select', {ui:true})) tone(600, .04, 'triangle', .03); return; }
-  if(selTower()){clearSelection();return}
+  if (hit) {
+    if (S.sel === hit.pad) cancelSelection();
+    else { S.sel = hit.pad; S.selCell = null; uiCue('select'); }
+    return;
+  }
+  if(selTower()){cancelSelection();return}
   const fit = findFit(x, y, 2) || findFit(x, y, 1);
-  if (!fit) { if (S.sel !== null) { clearSelection(); return; } floatText(x, y - 10, tr('这里不能放'), {size:12, col:'#ff6b6b', life:.7}); if (!sfx('error', {ui:true})) tone(160, .08, 'square', .02); return; }
-  S.sel = freeSlot(fit.x, fit.y); S.selCell = {x, y}; tone(500, .04, 'triangle', .03);
+  if (!fit) { if (S.sel !== null) { cancelSelection(); return; } floatText(x, y - 10, tr('这里不能放'), {size:12, col:'#ff6b6b', life:.7}); if (!sfx('error', {ui:true})) tone(160, .08, 'square', .02); return; }
+  S.sel = freeSlot(fit.x, fit.y); S.selCell = {x, y}; uiCue('select');
 });
 const padBtn = $('padBtn');
 function placeOk(x, y){ return x > 16 && x < W - 16 && y > 18 && y < H - 22 && distToRoutes(x, y) >= G.padTrackGap && PADS.every(([px, py]) => Math.hypot(px - x, py - y) >= G.padGap); }
@@ -3516,11 +3658,11 @@ const setCtl = () => {
   $('shk').textContent = tr(FEEL_SET.shake >= 1 ? '震感 强' : FEEL_SET.shake > 0 ? '震感 弱' : '震感 关');
   $('flsh').textContent = tr(FEEL_SET.flash ? '闪光 开' : '闪光 关');
 };
-$('spd').addEventListener('click', ev => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; setCtl(); ev.currentTarget.setAttribute('aria-pressed', S.speed > 1); });
-$('mus').addEventListener('click', ev => { musicOn = !musicOn; setCtl(); ev.currentTarget.setAttribute('aria-pressed', musicOn); ensureAudio(); });
-$('shk').addEventListener('click', ev => { FEEL_SET.shake = FEEL_SET.shake >= 1 ? .5 : FEEL_SET.shake > 0 ? 0 : 1; saveFeel(); setCtl(); ev.currentTarget.setAttribute('aria-pressed', FEEL_SET.shake > 0); if (FEEL_SET.shake > 0 && S.towers.length) { const t = S.towers[0]; addJolt(t.x, t.y, 130, 13); } });
-$('flsh').addEventListener('click', ev => { FEEL_SET.flash = FEEL_SET.flash ? 0 : 1; saveFeel(); setCtl(); ev.currentTarget.setAttribute('aria-pressed', !!FEEL_SET.flash); });
-$('snd').addEventListener('click', ev => { muted = !muted; setCtl(); ev.currentTarget.setAttribute('aria-pressed', !muted); if (!muted) ensureAudio(); });
+$('spd').addEventListener('click', ev => { S.speed = S.speed >= 3 ? 1 : S.speed + 1; uiCue('toggle'); setCtl(); ev.currentTarget.setAttribute('aria-pressed', S.speed > 1); });
+$('mus').addEventListener('click', ev => { musicOn = !musicOn; setCtl(); ev.currentTarget.setAttribute('aria-pressed', musicOn); uiCue('toggle'); });
+$('shk').addEventListener('click', ev => { FEEL_SET.shake = FEEL_SET.shake >= 1 ? .5 : FEEL_SET.shake > 0 ? 0 : 1; saveFeel(); setCtl(); ev.currentTarget.setAttribute('aria-pressed', FEEL_SET.shake > 0); uiCue('toggle'); if (FEEL_SET.shake > 0 && S.towers.length) { const t = S.towers[0]; addJolt(t.x, t.y, 130, 13); } });
+$('flsh').addEventListener('click', ev => { FEEL_SET.flash = FEEL_SET.flash ? 0 : 1; saveFeel(); setCtl(); ev.currentTarget.setAttribute('aria-pressed', !!FEEL_SET.flash); uiCue('toggle'); });
+$('snd').addEventListener('click', ev => { muted = !muted; setCtl(); ev.currentTarget.setAttribute('aria-pressed', !muted); if (!muted) uiCue('toggle'); });
 function applyLang(){
   document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
   document.title = tr('爆破跑道');
@@ -3825,6 +3967,7 @@ function mineTick(dt){
     S.sats += sats; S.satsEarned += sats; S.blocksWon++;
     burst(m.x, m.y - 20, '#f7931a', 30, 170); ring(m.x, m.y, 40, '#ffd23f', .5); m.recoil = 1;
     floatText(m.x, m.y - 44, tf('出块！#{h}', {h:fmtN(S.height)}), {size:18, col:'#f7931a', life:1.3});
+    sfx('mining', {max:1});
     chord([784, 988, 1175], 50);
     scheduleDraft();
   } else if (H0) {
@@ -3844,7 +3987,7 @@ function openBlockDraft(){
 function minerHeat(t, s, gm, dt){
   if (!s.heat) return;
   for (const e of S.enemies) if (!e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + E[e.k].r) { e.heatT = .5; damage(e, s.heat * gm * t.bDmg * dt, 'heat', {quiet:true, noCrit:true}); }
-  if (Math.random() < dt * 6) S.parts.push({x:t.x + rnd(-10, 10), y:t.y - 18, vx:rnd(-10, 10), vy:-40, life:.6, max:.6, r:2.2, col:'rgba(255,120,60,.8)'});
+  if (!sheetReady() && Math.random() < dt * 6) S.parts.push({x:t.x + rnd(-10, 10), y:t.y - 18, vx:rnd(-10, 10), vy:-40, life:.6, max:.6, r:2.2, col:'rgba(255,120,60,.8)'});
 }
 
 // ----- reactions -----
@@ -3852,10 +3995,16 @@ function discover(id){
   if (PROG.combos[id]) return; PROG.combos[id] = 1; saveProg();
   banner(tf('新组合：{x}！', {x:L(REACT[id].name)}), L(REACT[id].how)); cheer(.06, 1.2);
 }
+const splashOffset = e => 11*runnerScale(e);
 function reactFx(e, id){
   const r = REACT[id]; S.reacts[id] = (S.reacts[id] || 0) + 1; discover(id);
-  floatText(e.x, e.y - 30, L(r.name) + '!', {size:14, col:r.col, life:.7});
-  ring(e.x, e.y, 34, r.col, .35); burst(e.x, e.y, r.col, 18, 160);
+  // Knockback has already changed distance, but x/y are updated on the next step.
+  const [x,y] = id === 'aquaplane' ? at(e.d, e.r) : [e.x, e.y];
+  floatText(x, y - 30, L(r.name) + '!', {size:14, col:r.col, life:.7});
+  const detailed = (id === 'shatter' && emitStrip('frost_burst', x, y+10, 92)) ||
+    (id === 'aquaplane' && emitStrip('splash', x, y+splashOffset(e), 59, e));
+  if (!detailed) ring(x, y, 34, r.col, .35);
+  burst(x, y, r.col, detailed ? 5 : 18, 160);
   feedback('medium', e.x, e.y); sfx(id === 'shatter' ? 'shatter' : 'bell', {vol: id === 'shatter' ? 1 : .6});
   tone(id === 'thermal' ? 220 : id === 'bonk' ? 880 : 520, .12, 'square', .04, id === 'rave' ? 2 : .6, .3);
 }
@@ -3945,7 +4094,7 @@ document.addEventListener('keydown', ev => {
   if (k === 'f' && inBattle()) { $('spd').click(); return; }
   if(!inBattle())return;
   if(k==='r'){showPanel('pause');rstBtn.click();return}
-  if(k==='escape'){clearSelection();return}
+  if(k==='escape'){cancelSelection();return}
   if(k==='enter'&&S.pick&&S.selCell){ev.preventDefault();purchase(S.pick);return}
   if(/^[1-8]$/.test(k)){const kind=S.unlocked[+k-1];if(kind)selectKind(kind);return}
   const t=selTower();
