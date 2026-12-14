@@ -116,3 +116,14 @@ python3 art/runners/render3d/soften_ink.py art/runners3d/rain.png --line 2.13
 ```
 雨衣跑者用每格 200 像素（其他跑者是 160）：160 的图在 2 倍屏电脑上几乎是 1:1 甚至略放大地画出来，雨衣上的细节会糊成色块；200 的图画的时候是缩小的，清楚得多。代价是图在内存里约 38 MB（160 的约 25 MB）。240 更清楚一点点，但要约 55 MB，手机上不划算。描边宽度要跟着格子大小按比例放大（1.7 × 200 / 160 ≈ 2.13），屏幕上才一样粗。
 然后转成 `rain.webp`，JSON 里写 `"img": "rain.webp"`，把 `rain` 加进 `index.json`。原地跑的动画臀部不往前走，`cycle` 照样按落地脚往后扫的距离量（这里 1.048 个身高）；速度 52 时正好按动画原速播放。
+
+## 弹簧鞋跑者（hop，图名 spring）
+
+```
+python art/runners/render3d/render_runner.py --in SpringRunner_Rig.fbx --kind spring --dirs E,NE,N,SE,S --size 320 --stride 1.7 --out art/runners3d
+python3 art/runners/render3d/make_skins.py art/runners3d/spring.png --cell 200
+python3 art/runners/render3d/soften_ink.py art/runners3d/spring.png --line 2.13
+```
+原动画是原地的弹簧小碎步，一轮（两步）1.2 秒，落地脚每轮只往后扫 0.66 个身高；他速度 62（最快的跑者之一），按原幅度要 2.8 倍速播放才不打滑。`--stride 1.7` 把动作幅度放大到 1.7 倍（大于 1 就是放大），每轮前进 1.01 个身高，游戏里每秒约 3 步，正常跑步的步频。放到 2.0 身体会往后仰得太多。
+
+动画自己会上下弹，所以 `tools/script.js` 里给手绘弹簧鞋跑者加的「每步小弹跳」在用 3D 图时关掉了，跳过障碍时的大跳（`hopT`）保留。

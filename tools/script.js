@@ -3147,7 +3147,9 @@ function drawEnemies(){
     const b3 = e.k === 'boss' && !e.mini ? boss3D(e.boss || 'yawn') : null;
     const akey = e.k === 'boss' ? 'boss.' + (e.boss || 'yawn') : e.mini ? 'runner.mini' : e.goldArmor ? 'runner.gold' : 'runner.' + e.k;
     if (e.hit > 0 && art(akey)) ctx.globalAlpha = .55;
-    const lift = e.k === 'hop' ? Math.abs(Math.sin(e.ph * .5)) * 3 + (e.hopT > 0 ? Math.sin(e.hopT / .45 * Math.PI) * 12 : 0) : 0;
+    // spring-shoe runner: the drawn sprite gets a little bounce every step; the 3D one already bounces in its own clip, so
+    // it only keeps the big jump (hopT)
+    const lift = e.k === 'hop' ? (RUNNER3D[RUNNER_SPRITE.kinds.hop] ? 0 : Math.abs(Math.sin(e.ph * .5)) * 3) + (e.hopT > 0 ? Math.sin(e.hopT / .45 * Math.PI) * 12 : 0) : 0;
     if (drawArt(akey, e.x, e.y + 11*u, {face:e.face, t:S.t + e.ph})) ctx.globalAlpha = 1;
     else if (spriteOf(e) && drawRunnerSprite(e.mini ? 'norm' : e.k, e.skin || 0, e.bib, e.x, e.y + 11*u, spriteSc(e),
                {face:e.face, ang:e.ang, lift, phase: e.stunT > 0 || e.lureT > 0 ? null : e.ph, flash: e.hit > 0 ? e.hit / .08 : 0, sq: e.sq > 0 ? e.sq / .22 : 0})) {

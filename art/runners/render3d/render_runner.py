@@ -122,7 +122,7 @@ if abs(args.stride - 1) > 1e-6:
     from mathutils import Quaternion, Euler
     chans = defaultdict(dict)
     for fc in action_fcurves(act):
-        owner, prop = fc.data_path.rsplit('.', 1); chans[(owner, prop)][fc.array_index] = fc
+        owner, _, prop = fc.data_path.rpartition('.'); chans[(owner, prop)][fc.array_index] = fc   # owner '' = the object itself
     def keyed(fcs): return sorted({kp.co.x for fc in fcs.values() for kp in fc.keyframe_points})
     def write(fcs, frames, vals):
         for i, fc in fcs.items():
@@ -133,6 +133,10 @@ if abs(args.stride - 1) > 1e-6:
                 d = y - kp.co.y; kp.co.y = y; kp.handle_left.y += d; kp.handle_right.y += d
             fc.update()
     K = args.stride
+    def qscale(mean, q, k):   # rotate from the mean pose by k times the angle to q (k > 1 exaggerates; slerp only does 0..1)
+        d = mean.rotation_difference(q); axis, ang = d.to_axis_angle()
+        if ang > math.pi: ang -= 2 * math.pi
+        return mean @ Quaternion(axis, ang * k)
     for (owner, prop), fcs in chans.items():
         frames = keyed(fcs)
         if prop == 'rotation_quaternion' and len(fcs) == 4:
@@ -142,15 +146,15 @@ if abs(args.stride - 1) > 1e-6:
             acc = Vector((0, 0, 0, 0))
             for q in qs: acc += Vector(q)
             mean = Quaternion(acc).normalized()
-            write(fcs, frames, [mean.slerp(q, K) for q in qs])
+            write(fcs, frames, [qscale(mean, q, K) for q in qs])
         elif prop == 'rotation_euler' and len(fcs) == 3:
             qs = [Euler([fcs[i].evaluate(f) for i in range(3)]).to_quaternion() for f in frames]
             acc = Vector((0, 0, 0, 0))
             for q in qs: acc += Vector(q) * (1 if q.dot(qs[0]) >= 0 else -1)
-            mean = Quaternion(acc).normalized(); prev = Euler([fcs[i].evaluate(frames[0]) for i in range(3)]); out = []
+            mean = Quaternion(acc).normalized(); prev = Euler([fcs[i].evaluate(frames[0]) for i in range(3)]); eul = []
             for q in qs:
-                e = mean.slerp(q, K).to_euler('XYZ', prev); out.append(e); prev = e
-            write(fcs, frames, out)
+                e = qscale(mean, q, K).to_euler('XYZ', prev); eul.append(e); prev = e
+            write(fcs, frames, eul)
         elif prop == 'location':
             for i, fc in fcs.items():
                 vals = [fc.evaluate(f) for f in frames]; mu = sum(vals) / len(vals)
