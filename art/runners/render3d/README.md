@@ -105,3 +105,13 @@ python3 art/runners/render3d/soften_ink.py art/runners3d/gilg.png --ink 0
 - **速度慢的跑者配大跨步动画，会变成慢动作。** 例：耐力跑者速度 42，原版 Running Jump 每轮要走 1.66 个身高，游戏里只能以原速一半左右播放。`--stride 0.75` 把整段动作（每个关节的摆动、臀部位移）朝它的平均姿势收拢到 75%，步子变小、节奏变快，现在约为原速 72%，和慢跑者（约 68%）一致。收得太多（0.6 以下）会变成蹲着跳，不像跑。
 - 算法：一轮动画每秒播 `速度 ÷ (cycle × 40 × 体型)` 轮；动画原本一轮的时长看 FBX 的帧数（30 帧/秒）。两者之比在 70%～100% 之间看起来最自然。
 - `--anim 其他.fbx`：从另一个 FBX 借动画（两个 Mixamo 角色骨骼名相同，可以互借；臀部位移按骨骼大小自动换算）。
+
+## 雨衣跑者（rain）
+
+自定义骨骼的 GLB（`Toe.L`/`Toe.R` 脚尖骨骼，雨衣下摆单独有骨骼），动画 Rain_Run 是原地跑：
+```
+python art/runners/render3d/render_runner.py --in RainRunner_Rig.glb --kind rain --dirs E,NE,N,SE,S --out art/runners3d
+python3 art/runners/render3d/make_skins.py art/runners3d/rain.png
+python3 art/runners/render3d/soften_ink.py art/runners3d/rain.png
+```
+然后转成 `rain.webp`，JSON 里写 `"img": "rain.webp"`，把 `rain` 加进 `index.json`。原地跑的动画臀部不往前走，`cycle` 照样按落地脚往后扫的距离量（这里 1.048 个身高）；速度 52 时正好按动画原速播放。

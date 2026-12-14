@@ -202,11 +202,12 @@ print(f'hips drift over the cycle: {drift.length:.2f} m' + (' (root motion remov
 # ground speed from the feet: with the drift removed, the foot that is on the ground sweeps backward at the speed the
 # runner covers ground. That (not the hips drift: part of every stride is spent in the air) is what the game must step the
 # frames by, or the feet slide. Toe joints, each judged against its own lowest point, so a raised heel still counts.
-feet = [b for b in arm.pose.bones if b.name.lower().endswith('toebase')] or \
-       [b for b in arm.pose.bones if b.name.lower().endswith('foot')]
+_bn = lambda b: b.name.lower().replace('mixamorig:', '')
+feet = [b for b in arm.pose.bones if 'toe' in _bn(b) and 'end' not in _bn(b)] or \
+       [b for b in arm.pose.bones if 'foot' in _bn(b)]   # Mixamo LeftToeBase, or Toe.L / foot_l on other rigs
 foot_cycle = None
-if feet and drift.length > 0.02:
-    N = 96; d_hat = drift.normalized(); pos = []
+if feet:   # in-place clips too: the planted foot still sweeps backward; characters face -Y (see "facing" below)
+    N = 96; d_hat = drift.normalized() if drift.length > 0.02 else Vector((0, -1, 0)); pos = []
     for j in range(N + 1):
         t = f0 + (f1 - f0) * j / N; scene.frame_set(int(t), subframe=t - int(t)); place(t)
         pos.append([(arm.matrix_world @ b.head) for b in feet])
@@ -369,7 +370,8 @@ sheet.save(out / f'{args.kind}.png', optimize=True)
 meta = {'kind': args.kind, 'cw': args.size, 'ch': args.size, 'frames': N, 'pivot': pivot, 'chest': dir_meta[0]['chest'],
         'hpx': round(pivot[1] - top, 1), 'source': src.name, 'action': act.name}
 if DIRS != ['E']: meta['dirs'] = dir_meta   # rows are these directions, top to bottom
-if drift.length > 0.02: meta['cycle'] = round((foot_cycle or drift.length) / HEIGHT, 3)   # ground covered per cycle, in body heights: the game steps frames by this so feet don't slide
+if foot_cycle and foot_cycle > 0.05 * HEIGHT: meta['cycle'] = round(foot_cycle / HEIGHT, 3)
+elif drift.length > 0.02: meta['cycle'] = round(drift.length / HEIGHT, 3)   # ground covered per cycle, in body heights: the game steps frames by this so feet don't slide
 (out / f'{args.kind}.json').write_text(json.dumps(meta, indent=1))
 for frames in rows:
     for p in frames: p.unlink()
