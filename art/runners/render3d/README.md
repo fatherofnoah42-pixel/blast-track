@@ -110,8 +110,9 @@ python3 art/runners/render3d/soften_ink.py art/runners3d/gilg.png --ink 0
 
 自定义骨骼的 GLB（`Toe.L`/`Toe.R` 脚尖骨骼，雨衣下摆单独有骨骼），动画 Rain_Run 是原地跑：
 ```
-python art/runners/render3d/render_runner.py --in RainRunner_Rig.glb --kind rain --dirs E,NE,N,SE,S --out art/runners3d
-python3 art/runners/render3d/make_skins.py art/runners3d/rain.png
-python3 art/runners/render3d/soften_ink.py art/runners3d/rain.png
+python art/runners/render3d/render_runner.py --in RainRunner_Rig.glb --kind rain --dirs E,NE,N,SE,S --size 320 --out art/runners3d
+python3 art/runners/render3d/make_skins.py art/runners3d/rain.png --cell 200
+python3 art/runners/render3d/soften_ink.py art/runners3d/rain.png --line 2.13
 ```
+雨衣跑者用每格 200 像素（其他跑者是 160）：160 的图在 2 倍屏电脑上几乎是 1:1 甚至略放大地画出来，雨衣上的细节会糊成色块；200 的图画的时候是缩小的，清楚得多。代价是图在内存里约 38 MB（160 的约 25 MB）。240 更清楚一点点，但要约 55 MB，手机上不划算。描边宽度要跟着格子大小按比例放大（1.7 × 200 / 160 ≈ 2.13），屏幕上才一样粗。
 然后转成 `rain.webp`，JSON 里写 `"img": "rain.webp"`，把 `rain` 加进 `index.json`。原地跑的动画臀部不往前走，`cycle` 照样按落地脚往后扫的距离量（这里 1.048 个身高）；速度 52 时正好按动画原速播放。
